@@ -18,6 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -78,16 +81,18 @@ object Routes {
 
 // 1. 定义菜单数据模型
 data class TopMenuItem(
-    val route: String, val label: String,
-    var icon: ImageVector
+    val route: String,
+    var icon: ImageVector,
+    var selectedIcon: ImageVector ? = null,
+    val label: String? = null
 );
 
 val menuItems = listOf(
-    TopMenuItem(Routes.HOME, "首页", icon = Icons.Filled.Home),
-    TopMenuItem(Routes.LIBRARY, "媒体库", icon = Icons.Filled.VideoLibrary),
-    TopMenuItem(Routes.SETTINGS, "设置", icon = Icons.Filled.Settings)
+    TopMenuItem(Routes.HOME, Icons.Outlined.Home, selectedIcon = Icons.Filled.Home, label ="首页"),
+    TopMenuItem(Routes.LIBRARY, Icons.Outlined.VideoLibrary,
+        selectedIcon =  Icons.Filled.VideoLibrary, label ="媒体库",),
+    TopMenuItem(Routes.SETTINGS, Icons.Outlined.Settings, selectedIcon = Icons.Filled.Settings)
 )
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TvTopNavigationBar(navController: NavController) {
@@ -122,6 +127,9 @@ fun TvTopNavigationBar(navController: NavController) {
                     LocalFocusManager.current.clearFocus(true);
                     focusRequester.requestFocus();
                 }
+                if (item.route == Routes.SETTINGS) {
+                    Spacer(Modifier.weight(1f))
+                }
                 Button(
                     onClick = { navController.navigate(item.route) },
                     modifier = Modifier
@@ -150,11 +158,12 @@ fun TvTopNavigationBar(navController: NavController) {
                     ),
                 ) {
                     Icon(
-                        imageVector = item.icon,
+                        imageVector = if (isSelected) item.selectedIcon ?: item.icon else item.icon,
                         contentDescription = null,
                         modifier = Modifier.size(26.dp)
                     )
-                    Text(item.label, style = MaterialTheme.typography.titleLarge)
+                    if (item.label != null)
+                        Text(item.label, style = MaterialTheme.typography.titleLarge)
                 }
                 Spacer(Modifier.width(14.dp))
 
