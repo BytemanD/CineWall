@@ -4,79 +4,87 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LinearProgressIndicator
-//import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource.Companion.SideEffect
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
-import com.cinewall.app.di.AppModule
+import com.cinewall.app.di.AppScopeHolder
 import com.cinewall.app.repository.ConfigRepository
-import com.cinewall.app.repository.MediaRepository
-import com.cinewall.app.ui.components.CineWallLogo
-import com.cinewall.app.ui.navigation.CineWallNavHost
-import com.cinewall.app.ui.navigation.LoadingPage
-import com.cinewall.app.ui.screen.viewmodels.ConfigViewModel
-import com.cinewall.app.ui.theme.CineWallTheme
+import com.cinewall.app.repository.LocalMediaRepository
+import com.cinewall.app.ui.components.HeadlineText
+import com.cinewall.app.ui.theme.CineWallTypography
+import com.cinewall.app.ui.theme.LocalThemePalette
 import com.cinewall.app.ui.theme.ThemeMode
+import com.cinewall.app.ui.theme.ThemePalette
+import com.cinewall.app.ui.theme.rememberThemeColorScheme
+import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.utils.StoragePermissions
-import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        var isThemeReady = false
+        val splashScreen = installSplashScreen()
+
         super.onCreate(savedInstanceState)
-        AppModule.init(applicationContext)
-        val repository: MediaRepository = AppModule.repository
-        val configRespository = ConfigRepository(applicationContext.applicationContext)
-
-        val configViewModel = ConfigViewModel(configRespository)
-
+        splashScreen.setKeepOnScreenCondition { !isThemeReady }
 
         setContent {
-            val mode = ThemeMode.entries.getOrElse(repository.loadThemeMode()) { ThemeMode.SYSTEM }
-            val darkMode = when (mode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            val configRepository = ConfigRepository(this.applicationContext)
+
+            val themeMode by configRepository.themeMode.get().collectAsStateWithLifecycle(
+                null
+            )
+            val themePalette by configRepository.themePalette.get().collectAsStateWithLifecycle(
+                null
+            )
+
+            if (themeMode != null && themePalette != null) {
+                val mode = ThemeMode.entries.getOrElse(themeMode!!) { ThemeMode.DARK }
+                val darkMode = when (mode) {
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                }
+                val palette = ThemePalette.fromId(themePalette)
+                CompositionLocalProvider(LocalThemePalette provides palette) {
+                    MaterialTheme(
+                        colorScheme = rememberThemeColorScheme(palette, darkMode),
+                        typography = CineWallTypography,
+                    ) {
+                        SideEffect { isThemeReady = true }
+                        Application(
+                            LocalMediaRepository(applicationContext.applicationContext),
+                            ConfigRepository(applicationContext.applicationContext),
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black)
+                ) {
+
+                }
             }
 
+//            viewModel.the
             RequestMediaPermissionsIfNeeded()
-            var loading by remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) {
-                configViewModel.load()
-//                delay(4000)
-                loading = false
-            }
 
-            CineWallTheme(
-                darkMode = darkMode,
-                paletteId = repository.loadThemePalette()
-            ) {
-                if (loading)
-                    LoadingPage()
-                else
-                    CineWallNavHost(
-                        repository = repository,
-                        configRepository = configRespository,
-                        configViewModel = configViewModel
-                    )
-
-            }
         }
     }
 }

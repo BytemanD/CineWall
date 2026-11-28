@@ -1,5 +1,6 @@
 package com.cinewall.app.ui.components
 
+import androidx.compose.foundation.background
 import androidx.tv.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -35,11 +36,10 @@ fun ChipGroup(
     labelStyle: TextStyle = MaterialTheme.typography.titleMedium,
 ) {
     var selected by remember { mutableIntStateOf(defaultSelected) }
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(2.dp),
+//        modifier = Modifier.padding(2.dp),
     ) {
         if (label != null) {
             Text(label, style = labelStyle.copy(color = MaterialTheme.colorScheme.onSurface))

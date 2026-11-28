@@ -14,13 +14,6 @@ object AppModule {
     private var _repository: MediaRepository? = null
     @Volatile
     private var _appScope: AppScopeHolder? = null
-
-    fun init(context: Context) {
-        val scope = AppScopeHolder(context.applicationContext)
-        _appScope = scope
-        _repository = LocalMediaRepository(context.applicationContext, scope.scope)
-    }
-
     val isInitialized: Boolean get() = _repository != null
 
     val repository: MediaRepository

@@ -39,7 +39,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -64,7 +63,7 @@ import com.cinewall.app.ui.screen.DetailScreen
 import com.cinewall.app.ui.screen.HomeScreen
 import com.cinewall.app.ui.screen.LibraryScreen
 import com.cinewall.app.ui.screen.SettingsScreen
-import com.cinewall.app.ui.screen.viewmodels.ConfigViewModel
+import com.cinewall.app.ui.viewmodels.ConfigViewModel
 
 
 object Routes {
@@ -178,22 +177,12 @@ fun CineWallNavHost(repository: MediaRepository,
                     configViewModel: ConfigViewModel
 ) {
     val navController = rememberNavController()
-
     val hostState = remember { SnackbarHostState() }
-    var _loading by remember { mutableStateOf(true) }
-
-    LaunchedEffect(Unit) {
-        configViewModel.load()
-        _loading = false
-    }
-
     // 主页面
     Scaffold(
         modifier = Modifier.fillMaxWidth(),
         topBar = { TvTopNavigationBar(navController = navController) },
     ) { innerPadding ->
-
-
         Box(
             modifier = Modifier
                 .padding(innerPadding)

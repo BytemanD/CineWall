@@ -1,11 +1,8 @@
 package com.cinewall.app.ui.screen
 
 import android.annotation.SuppressLint
-import android.os.Build
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RequiresApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -28,7 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +48,6 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.cinewall.app.model.PlaybackSettings
 import com.cinewall.app.model.PosterScrollDelay
 import com.cinewall.app.model.TmdbLanguage
 import com.cinewall.app.repository.ConfigRepository
@@ -67,15 +63,13 @@ import com.cinewall.app.ui.components.SecondaryTvButton
 import com.cinewall.app.ui.components.SettingRadioGroupRow
 import com.cinewall.app.ui.components.SettingSwitchRow
 import com.cinewall.app.ui.components.tvTouchClick
-import com.cinewall.app.ui.screen.viewmodels.ConfigViewModel
+import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.ui.theme.LocalThemePalette
 import com.cinewall.app.ui.theme.ThemeMode
 import com.cinewall.app.ui.theme.ThemePalette
 import com.cinewall.app.utils.FriendlyPath
 import com.cinewall.app.utils.StoragePermissions
 import kotlinx.coroutines.launch
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.cinewall.app.model.GlobalSnackBar
 
 @SuppressLint("ViewModelConstructorInComposable")
 @Composable
@@ -83,23 +77,42 @@ fun SettingsScreen(
     repository: MediaRepository,
     configRepository: ConfigRepository,
     modifier: Modifier = Modifier,
-    viewModel: ConfigViewModel  = ConfigViewModel(configRepository)
+    viewModel: ConfigViewModel = ConfigViewModel(configRepository)
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // —— 媒体库文件夹（数据状态，保留本地） ——
     var folders by remember { mutableStateOf(repository.loadScanFolders()) }
-    var themeMode by remember { mutableStateOf(repository.loadThemeMode()) }
-    var palette by remember { mutableStateOf(ThemePalette.fromId(repository.loadThemePalette())) }
-    var tmdbLanguage by remember { mutableStateOf(repository.loadTmdbLanguage()) }
-    var playback by remember { mutableStateOf(repository.loadPlaybackSettings()) }
+
+    // —— 权限状态（UI 状态，保留本地） ——
     var status by remember { mutableStateOf("") }
     var scanning by remember { mutableStateOf(false) }
     var mediaGranted by remember { mutableStateOf(StoragePermissions.hasMediaPermissions(context)) }
     var allFilesGranted by remember { mutableStateOf(StoragePermissions.hasAllFilesAccess(context)) }
 
+    // —— 文件夹选择/移除（UI 状态，保留本地） ——
     var showFolderPicker by remember { mutableStateOf(false) }
     var pendingRemoveFolder by remember { mutableStateOf<String?>(null) }
+
+    // —— 配置值：从 ConfigRepository 的 DataStore 收集，随存储值自动更新 ——
+    val themeMode by viewModel.themeMode.collectAsState()
+    val themePalette by viewModel.themePalette.collectAsState()
+
+    val palette by remember { mutableStateOf(ThemePalette.fromId(themePalette)) }
+    val tmdbLanguage by configRepository.tmdbLanguage.get().collectAsState(initial = configRepository.tmdbLanguage.default)
+    val playbackAutoNext by configRepository.playbackAutoNext.get().collectAsState(initial = configRepository.playbackAutoNext.default)
+    val playbackRememberSpeed by configRepository.playbackRememberSpeed.get().collectAsState(initial = configRepository.playbackRememberSpeed.default)
+    val playbackSpeed by configRepository.playbackSpeed.get().collectAsState(initial = configRepository.playbackSpeed.default)
+    val playbackLongPressSpeed by configRepository.playbackLongPressSpeed.get().collectAsState(initial = configRepository.playbackLongPressSpeed.default)
+    val playbackSeekStepSeconds by configRepository.playbackSeekStepSeconds.get().collectAsState(initial = configRepository.playbackSeekStepSeconds.default)
+    val playbackScaleMode by configRepository.playbackScaleMode.get().collectAsState(initial = configRepository.playbackScaleMode.default)
+    val playbackShowCurrentTime by configRepository.playbackShowCurrentTime.get().collectAsState(initial = configRepository.playbackShowCurrentTime.default)
+    val playbackShowProgressInfo by configRepository.playbackShowProgressInfo.get().collectAsState(initial = configRepository.playbackShowProgressInfo.default)
+    val autoSubtitle by configRepository.autoSubtitle.get().collectAsState(initial = configRepository.autoSubtitle.default)
+    val autoScanAfterStarted by configRepository.autoScanAfterStarted.get().collectAsState(initial = configRepository.autoScanAfterStarted.default)
+    val autoScrapAfterScan by configRepository.autoScrapAfterScan.get().collectAsState(initial = configRepository.autoScrapAfterScan.default)
+    val autoScrollDelay by configRepository.autoScrollDelay.get().collectAsState(initial = configRepository.autoScrollDelay.default)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -109,9 +122,6 @@ fun SettingsScreen(
         status = if (mediaGranted) "媒体文件读取权限已授予" else "未授予媒体文件读取权限"
     }
 
-//    var autoScanAfterStarted by remember { mutableStateOf(repository.getAutoScanAfterStarted()) }
-
-    var autoScrollDelay by remember { mutableStateOf(repository.getAutoScrollDelay()) }
     // 从系统设置页返回后自动刷新权限状态，不需要用户手动重进设置页
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val newMedia = StoragePermissions.hasMediaPermissions(context)
@@ -123,33 +133,10 @@ fun SettingsScreen(
         }
     }
 
-    fun updatePlayback(transform: (PlaybackSettings) -> PlaybackSettings) {
-        val updated = transform(playback)
-        playback = updated
-        repository.savePlaybackSettings(updated)
-        status = "播放设置已更新"
+    fun applyPalette(palette: String) {
+        viewModel.updateThemePalette(palette)
     }
 
-    @RequiresApi(Build.VERSION_CODES.HONEYCOMB)
-    fun applyThemeMode(value: Int) {
-        themeMode = value
-        repository.saveThemeMode(value)
-        val label = when (value) {
-            ThemeMode.SYSTEM.value -> "跟随系统"
-            ThemeMode.LIGHT.value -> "明亮"
-            else -> "夜间"
-        }
-        status = "主题已设为：$label"
-        (context as? android.app.Activity)?.recreate()
-    }
-
-    @RequiresApi(Build.VERSION_CODES.HONEYCOMB)
-    fun applyPalette(option: ThemePalette) {
-        palette = option
-        repository.saveThemePalette(option.id)
-        status = "主题配色已设为：${option.label}"
-        (context as? android.app.Activity)?.recreate()
-    }
     Box(modifier = modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)) {
@@ -173,15 +160,15 @@ fun SettingsScreen(
                             "夜间" to ThemeMode.DARK.value
                         ),
                         selected = themeMode,
-                        onSelect = { applyThemeMode(it) }
+                        onSelect = { viewModel.updateThemeMode(it) },
                     )
-
+                    val palettes = ThemePalette.entries.toList()
                     SettingCardListRow(
                         label = "配色",
                         subtitle = "内置 TV 配色",
-                        items = ThemePalette.entries,
-                        selected = palette,
-                        onSelect = { applyPalette(it) }
+                        items = palettes,
+                        selected = palettes.indexOfFirst { it.id == themePalette },
+                        onSelect = { v -> viewModel.updateThemePalette(palettes[v].id) }
                     ) { option, selected, onClick ->
                         Card(
                             onClick = onClick,
@@ -237,34 +224,26 @@ fun SettingsScreen(
                         items = PosterScrollDelay.entries.map { it.label to it.value },
                         selected = PosterScrollDelay.fromValue(autoScrollDelay).value,
                         onSelect = { v ->
-                            repository.setAutoScrollDelay(v)
-                            autoScrollDelay = v
+                            viewModel.updateAutoScrollDelay(v)
+                        }
+                    )
+                    SettingSwitchRow(
+                        label = "启动后自动扫描",
+                        subtitle = "打开应用检查所有媒体目录是否有新文件",
+                        checked = autoScanAfterStarted,
+                        onCheckedChange = { checked ->
+                            viewModel.updateAutoScanAfterStarted(checked)
+                        }
+                    )
+                    SettingSwitchRow(
+                        label = "扫描后自动刮削",
+                        subtitle = "发现新视频后自动获取海报和元数据",
+                        checked = autoScrapAfterScan,
+                        onCheckedChange = { checked ->
+                            viewModel.updateAutoScrapAfterScan(checked)
                         }
                     )
                 }
-                val autoSubtitle by viewModel.autoSubtitle.collectAsStateWithLifecycle()
-                val autoScrapAfterScan by viewModel.autoScrapAfterScan.collectAsStateWithLifecycle()
-                SettingSwitchRow(
-                    label = "启动后自动扫描",
-                    subtitle = "打开应用检查所有媒体目录是否有新文件",
-                    checked = autoSubtitle,
-                    onCheckedChange = { checked ->
-                        Log.i("XXX", "setAutoScanAfterStarted: $checked")
-//                        autoScanAfterStarted = !autoScanAfterStarted
-                        viewModel.updateAutoSubtitle(checked);
-                        Log.i("XXX", "setAutoScanAfterStarted: $autoSubtitle")
-
-                    }
-                )
-                SettingSwitchRow(
-                    label = "扫描后自动刮削",
-                    subtitle = "发现新视频后自动获取海报和元数据",
-                    checked = autoScrapAfterScan,
-                    onCheckedChange = { checked ->
-                        viewModel.updateAutoScrapAfterScan(checked)
-                    }
-                )
-
             }
 
             // —— 播放偏好 ——
@@ -273,38 +252,41 @@ fun SettingsScreen(
                     SettingSwitchRow(
                         label = "自动加载同名字幕",
                         subtitle = "播放视频时自动挂载同目录、同名字幕文件",
-                        checked = playback.autoSubtitle,
+                        checked = autoSubtitle,
                         onCheckedChange = { checked ->
-                            updatePlayback { it.copy(autoSubtitle = checked) }
+                            viewModel.updateAutoSubtitle(checked)
                         }
                     )
                     SettingSwitchRow(
                         label = "自动播放下一集",
                         subtitle = "剧集播完后自动切换到下一集",
-                        checked = playback.autoNext,
+                        checked = playbackAutoNext,
                         onCheckedChange = { checked ->
-                            updatePlayback { it.copy(autoNext = checked) }
+                            viewModel.updatePlaybackAutoNext(checked)
                         }
                     )
                     SettingSwitchRow(
                         label = "记住播放速度",
                         subtitle = "把播放器里调整过的倍速保存下来",
-                        checked = playback.rememberSpeed,
+                        checked = playbackRememberSpeed,
                         onCheckedChange = { checked ->
-                            updatePlayback { it.copy(rememberSpeed = checked) }
+                            viewModel.updatePlaybackRememberSpeed(checked)
                         }
                     )
                     SettingRadioGroupRow(
                         label = "默认播放速度",
-                        subtitle = "当前 ${playback.speed}x",
+                        subtitle = "当前 $playbackSpeed x",
                         items = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f).map { speed ->
                             (if (speed == 1.0f) "1x" else "${speed}x") to speed
                         },
-                        selected = playback.speed,
-                        onSelect = { speed -> updatePlayback { it.copy(speed = speed) } }
+                        selected = playbackSpeed,
+                        onSelect = { speed ->
+                            viewModel.updatePlaybackSpeed(speed)
+                        }
                     )
                 }
             }
+
             // —— 媒体库：目录管理 + 扫描/刮削 ——
             SettingsCard(title = "媒体库", subtitle = "添加本地磁盘 / U 盘目录，扫描视频并刮削元数据") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,12 +297,11 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        folders.forEach { uri ->
+                        folders.forEach { uri: String ->
                             val requestRemove: () -> Unit = { pendingRemoveFolder = uri }
                             val danger = MaterialTheme.colorScheme.error
                             Card(
                                 requestRemove,
-//                                onLongClick = { requestRemove() },
                                 scale = CardDefaults.scale(focusedScale = 1.02f),
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -331,7 +312,7 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Icon(imageVector = Icons.Outlined.Folder, contentDescription="")
+                                    Icon(imageVector = Icons.Outlined.Folder, contentDescription = "")
                                     Text(
                                         text = FriendlyPath.folderLabel(uri),
                                         style = MaterialTheme.typography.bodyMedium,
@@ -356,7 +337,7 @@ fun SettingsScreen(
                         Spacer(Modifier.weight(1f))
                         DefaultBtn(onClick = { showFolderPicker = true },
                             label = "文件夹",
-                            icon= Icons.Filled.Add
+                            icon = Icons.Filled.Add
                         )
                         PrimaryTvButton(label = "清空", onClick = {
                             repository.saveScanFolders(emptyList())
@@ -379,16 +360,16 @@ fun SettingsScreen(
                 subtitle = "扫描本地磁盘和 U 盘中的视频需要以下权限"
             ) {
                 Alert(
-                    "${ if(mediaGranted) "已" else "未" }获取媒体文件读取权限",
-                    type = if(mediaGranted) AlertType.SUCCESS else AlertType.ERROR,
-                    onClick = if (!mediaGranted) {{
+                    "${ if (mediaGranted) "已" else "未" }获取媒体文件读取权限",
+                    type = if (mediaGranted) AlertType.SUCCESS else AlertType.ERROR,
+                    onClick = if (mediaGranted != true) {{
                         permissionLauncher.launch(StoragePermissions.mediaPermissions())
                     }} else { null },
                 )
                 Alert(
-                    "${ if(allFilesGranted) "已" else "未" }获取所有文件访问权限",
-                    type = if(allFilesGranted) AlertType.SUCCESS else AlertType.ERROR,
-                    onClick = if (!allFilesGranted) {{ requestAllFilesGranted() }} else { null },
+                    "${ if (allFilesGranted) "已" else "未" }获取所有文件访问权限",
+                    type = if (allFilesGranted) AlertType.SUCCESS else AlertType.ERROR,
+                    onClick = if (allFilesGranted != true) {{ requestAllFilesGranted() }} else { null },
                 )
             }
 
@@ -397,16 +378,15 @@ fun SettingsScreen(
                 subtitle = "元数据来源：TMDb 优先，失败时自动改用豆瓣 · 语言：${TmdbLanguage.fromCode(tmdbLanguage).label}"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Alert("TMDb API", type=if (repository.loadTmdbApiKey() != null) AlertType.SUCCESS else AlertType.ERROR)
-                    Alert("豆瓣 API", type=if (repository.loadDoubanApiKey() != null) AlertType.SUCCESS else AlertType.ERROR)
+                    Alert("TMDb API", type = if (repository.loadTmdbApiKey() != null) AlertType.SUCCESS else AlertType.ERROR)
+                    Alert("豆瓣 API", type = if (repository.loadDoubanApiKey() != null) AlertType.SUCCESS else AlertType.ERROR)
                     SettingRadioGroupRow(
                         label = "TMDb 元数据语言",
                         subtitle = "下一次刮削生效",
                         items = TmdbLanguage.entries.map { it.label to it.code },
                         selected = TmdbLanguage.fromCode(tmdbLanguage).code,
                         onSelect = { code ->
-                            repository.saveTmdbLanguage(code)
-                            tmdbLanguage = code
+                            viewModel.updateTmdbLanguage(code)
                         }
                     )
                     Row(
@@ -437,7 +417,7 @@ fun SettingsScreen(
     }
 
     if (pendingRemoveFolder != null) {
-        val folder = pendingRemoveFolder!!
+        val folder = pendingRemoveFolder as String
         ConfirmDialog(
             title = "移除媒体目录？",
             message = "将从 CineWall 中移除「${FriendlyPath.folderLabel(folder)}」，不会删除硬盘上的文件。",
@@ -574,7 +554,7 @@ private fun TvButton(
     icon: (@Composable () -> Unit)? = null,
 ) {
     if (primary) {
-        PrimaryTvButton(label = label, onClick = onClick, modifier = modifier, icon=icon)
+        PrimaryTvButton(label = label, onClick = onClick, modifier = modifier, icon = icon)
     } else {
         SecondaryTvButton(label = label, onClick = onClick, modifier = modifier)
     }

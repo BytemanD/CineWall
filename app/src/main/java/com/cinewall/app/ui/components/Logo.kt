@@ -26,8 +26,9 @@ import com.cinewall.app.ui.theme.CineWallTypography
 fun CineWallMark(
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color? = null
 ) {
+    val color = color ?: MaterialTheme.colorScheme.primary
     Canvas(modifier = modifier.width(size).height(size)) {
         val c = Offset(this.size.width / 2f, this.size.height / 2f)
         val r = this.size.minDimension / 2f
@@ -58,19 +59,21 @@ fun CineWallMark(
 fun CineWallLogo(
     modifier: Modifier = Modifier,
     fontSize: Int = 21,
-    markSize: Dp = 38.dp
+    markSize: Dp = 38.dp,
+    markColor: Color ? = null,
+    textColor: Color ? = null,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        CineWallMark(size = markSize)
+        CineWallMark(size = markSize, color=markColor)
         Spacer(Modifier.width((markSize.value * 0.3f).dp))
         Text(
-            text = "CINEWALL",
+            text = "Kino",
             style = CineWallTypography.titleLarge.copy(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 3.sp,
                 fontSize = fontSize.sp
             ),
-            color = MaterialTheme.colorScheme.onSurface
+            color = textColor ?: MaterialTheme.colorScheme.onSurface
         )
     }
 }

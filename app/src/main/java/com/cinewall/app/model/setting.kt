@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,13 +24,18 @@ class PrefsOption<T>(
     }
 }
 
-fun DataStore<Preferences>.intPrefsOption(key: String, default: Int): PrefsOption<Int> =
+fun DataStore<Preferences>.intPrefsOption(key: String, default: Int) =
     PrefsOption(intPreferencesKey(key), default, this)
-fun DataStore<Preferences>.boolPrefsOption(key: String, default: Boolean): PrefsOption<Boolean> =
+fun DataStore<Preferences>.boolPrefsOption(key: String, default: Boolean) =
     PrefsOption(booleanPreferencesKey(key), default, this)
 
-fun DataStore<Preferences>.floatPrefsOption(key: String, default: Float): PrefsOption<Float> =
+fun DataStore<Preferences>.floatPrefsOption(key: String, default: Float)  =
     PrefsOption(floatPreferencesKey(key), default, this)
 
-fun DataStore<Preferences>.longPrefsOption(key: String, default: Long): PrefsOption<Long> =
+fun DataStore<Preferences>.longPrefsOption(key: String, default: Long) =
     PrefsOption(longPreferencesKey(key), default, this)
+fun DataStore<Preferences>.stringPrefsOption(key: String, default: String) =
+    PrefsOption(stringPreferencesKey(key), default, this)
+
+//fun DataStore<Preferences>.stringSetOption(key: String, default: Set<String>)  =
+//    PrefsOption(stringSetPreferencesKey(key),  default, this)

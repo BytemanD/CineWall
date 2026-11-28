@@ -19,10 +19,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.repository.MediaRepository
@@ -32,6 +34,7 @@ import com.cinewall.app.ui.components.HeroCarousel
 import com.cinewall.app.ui.components.MainTabs
 import com.cinewall.app.ui.components.MediaShelf
 import com.cinewall.app.ui.components.PrimaryTvButton
+import com.cinewall.app.ui.components.SelectableRow
 import com.cinewall.app.utils.aggregateForDisplay
 import kotlinx.coroutines.launch
 

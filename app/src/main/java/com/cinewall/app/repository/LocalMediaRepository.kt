@@ -39,7 +39,7 @@ const val KEY_autoScrapAfterScan = "autoScrapAfterScan"
 const val KEY_POSTER_AUTO_SCROLL_DELAY = "autoScrollDelay"
 
 /** 本地实现：Room + SharedPreferences */
-class LocalMediaRepository(private val context: Context, private val scope: CoroutineScope) : MediaRepository {
+class LocalMediaRepository(private val context: Context) : MediaRepository {
 
     private val db = AppDatabase.getDatabase(context)
     private val prefs: SharedPreferences by lazy {
@@ -50,11 +50,9 @@ class LocalMediaRepository(private val context: Context, private val scope: Coro
     override fun getMediaByType(type: MediaType): Flow<List<MediaItem>> =
         db.mediaDao().getByType(type.name)
 
-    override fun getAllMedia(): Flow<List<MediaItem>> =
-        db.mediaDao().getAll()
+    override fun getAllMedia(): Flow<List<MediaItem>> = db.mediaDao().getAll()
 
-    override fun getScrapedMedia(): Flow<List<MediaItem>> =
-        db.mediaDao().getScraped()
+    override fun getScrapedMedia(): Flow<List<MediaItem>> = db.mediaDao().getScraped()
 
     override suspend fun count(): Int = db.mediaDao().count()
 
@@ -253,7 +251,7 @@ class LocalMediaRepository(private val context: Context, private val scope: Coro
         val movies = distinct.count { it.mediaType == MediaType.MOVIE }
         val shows = distinct.count { it.mediaType == MediaType.TV_SHOW }
         _scanning = false
-        return ScanResult(totalFound = distinct.size, movies = movies, shows = shows)
+        return ScanResult(totalFound = newCount, movies = movies, shows = shows)
     }
 
     override suspend fun scrapeItem(item: MediaItem): MediaItem {

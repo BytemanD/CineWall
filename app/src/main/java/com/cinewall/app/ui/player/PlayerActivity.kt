@@ -9,25 +9,26 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.cinewall.app.di.AppModule
+import com.cinewall.app.repository.ConfigRepository
+import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.ui.theme.CineWallTheme
 
 class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!AppModule.isInitialized) AppModule.init(applicationContext)
+//        if (!AppModule.isInitialized) AppModule.init(applicationContext)
         val mediaId = intent.getStringExtra("media_id") ?: ""
 
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.setBackgroundDrawableResource(android.R.color.black)
         hideSystemBars()
+        val configRepository = ConfigRepository(applicationContext.applicationContext)
 
+        val configViewModel = ConfigViewModel(configRepository)
         setContent {
-            CineWallTheme(
-                darkMode = true,
-                paletteId = AppModule.repository.loadThemePalette()
-            ) {
+            CineWallTheme(configViewModel) {
                 PlayerScreen(
                     mediaId = mediaId,
                     repository = AppModule.repository,

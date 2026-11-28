@@ -1,5 +1,6 @@
 package com.cinewall.app.ui.components
 
+import android.util.Log
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Switch
 import androidx.tv.material3.SwitchDefaults
 import androidx.tv.material3.Text
+import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.ui.theme.blend
 import com.cinewall.app.ui.theme.onColor
 
@@ -124,18 +127,17 @@ fun <T> SettingRadioGroupRow(
                 )
             }
         }
-        Spacer(Modifier.width(16.dp))
-
-        ChipGroup(
+        Spacer(Modifier.weight(1f))
+        SelectableRow(
             items.map { it.first },
-            defaultSelected = items.indexOf(items.first { it.second == selected }),
-            onChanged = { v -> onSelect(items[v].second) },
+            { v ->
+                onSelect(items[v].second)
+                Log.i("APP", "change item: [$v, ${items[v]}]")
+            },
+            selected = items.indexOf(items.first { it.second == selected }),
+            leftEdge = FocusRequester.Cancel,
+            rightEdge = FocusRequester.Cancel,
         )
-//        FilledRadioGroup(
-//            items = items,
-//            selected = selected,
-//            onSelect = onSelect
-//        )
     }
 }
 
@@ -147,8 +149,8 @@ fun <T> SettingRadioGroupRow(
 fun <T> SettingCardListRow(
     label: String,
     items: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
+    selected: Int,
+    onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     itemContent: @Composable RowScope.(item: T, selected: Boolean, onClick: () -> Unit) -> Unit
@@ -173,8 +175,8 @@ fun <T> SettingCardListRow(
             }
             Spacer(Modifier.width(2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { item ->
-                    itemContent(item, item == selected) { onSelect(item) }
+                items.forEachIndexed { index, item ->
+                    itemContent(item, index == selected) { onSelect(index) }
                 }
             }
         }

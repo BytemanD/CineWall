@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import com.materialkolor.rememberDynamicColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.ColorScheme
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import androidx.tv.material3.lightColorScheme
 
@@ -210,3 +209,11 @@ val RatingGold = Color(0xFFF57C00)
 var COLOR_WARNING = Color(0xFFdb7734)
 var COLOR_INFO = Color(0xFF3498db)
 var COLOR_SUCCESS = Color(0xFF34db77)
+
+
+fun getThemeColorScheme(
+    palette: ThemePalette,
+    dark: Boolean
+): ColorScheme {
+    return legacyThemeColorScheme(palette, dark)
+}

@@ -94,8 +94,8 @@ fun LibraryScreen(
                 DefaultBtn(
                     {
                         scope.launch {
-                            repository.scanFolders()
-                            if (configRepository.autoScrapAfterScan.get().first()) {
+                            var result = repository.scanFolders()
+                            if (configRepository.autoScrapAfterScan.get().first() && result.totalFound > 0) {
                                 repository.scrapeAllUnscraped()
                             }
                         }
