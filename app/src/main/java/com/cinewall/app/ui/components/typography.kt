@@ -26,12 +26,12 @@ fun Content(content: String, style: TextStyle,
             modifier: Modifier = Modifier,
             fontWeight: FontWeight ? = null,
             maxLines : Int = 1, color: Color ? =  null,
-            overflow: TextOverflow =  TextOverflow.Clip) {
+            overflow: TextOverflow ? =  TextOverflow.Clip) {
     Text(content,
         modifier=modifier,
-        color = color ?:  Color.Unspecified,
+        color = color ?: Color.Unspecified,
         fontWeight = fontWeight,
-        overflow = overflow,
+        overflow = overflow ?: TextOverflow.Clip,
         style = style, maxLines = maxLines)
 }
 
@@ -45,18 +45,21 @@ fun TitleText(content: String, maxLines : Int = 1, size: TextSize = TextSize.Med
 }
 
 @Composable
-fun HeadlineText(content: String, size: TextSize = TextSize.Medium, maxLines : Int = 1) {
+fun HeadlineText(content: String, size: TextSize = TextSize.Medium,
+                 color: Color ? = null,
+                 maxLines : Int = 1) {
     Content(content, style = when (size) {
         TextSize.Large -> MaterialTheme.typography.headlineLarge
         TextSize.Medium -> MaterialTheme.typography.headlineMedium
         TextSize.Small -> MaterialTheme.typography.headlineSmall
-    }, maxLines = maxLines)
+    }, maxLines = maxLines, color = color ?: MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 fun BodyText(content: String,
              modifier: Modifier = Modifier,
              fontWeight: FontWeight ? = null,
+             color: Color ? = null,
              overflow: TextOverflow ? = null,
              maxLines: Int = 1, size: TextSize = TextSize.Medium) {
     Content(
@@ -67,7 +70,10 @@ fun BodyText(content: String,
             TextSize.Large -> MaterialTheme.typography.bodyLarge
             TextSize.Medium -> MaterialTheme.typography.bodyMedium
             TextSize.Small -> MaterialTheme.typography.bodySmall
-        }, maxLines = maxLines
+        },
+        overflow=overflow,
+        maxLines = maxLines,
+        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -75,11 +81,14 @@ fun BodyText(content: String,
 fun LabelText(content: String, modifier: Modifier = Modifier, maxLines : Int = 1,
               size: TextSize = TextSize.Medium,
               color: Color ? = null) {
-    Content(content, when (size) {
-        TextSize.Large -> MaterialTheme.typography.labelLarge
-        TextSize.Medium -> MaterialTheme.typography.labelMedium
-        TextSize.Small -> MaterialTheme.typography.labelSmall
-    }, modifier=modifier,  color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+    Content(
+        content,
+        when (size) {
+            TextSize.Large -> MaterialTheme.typography.labelLarge
+            TextSize.Medium -> MaterialTheme.typography.labelMedium
+            TextSize.Small -> MaterialTheme.typography.labelSmall
+        }, modifier=modifier,
+        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = maxLines)
 }
 

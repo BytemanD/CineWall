@@ -95,7 +95,7 @@ fun SelectableRow(
                     }
                     .tvTouchClick { selectedIndex = index; onClick(selectedIndex) }
             ) {
-                BodyText(string)
+                BodyText(string, color = Color.Unspecified)
             }
         }
     }

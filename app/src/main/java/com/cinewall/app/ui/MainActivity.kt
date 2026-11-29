@@ -18,15 +18,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource.Companion.SideEffect
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
-import com.cinewall.app.di.AppScopeHolder
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.LocalMediaRepository
-import com.cinewall.app.ui.components.HeadlineText
+import com.cinewall.app.repository.MediaRepository
+import com.cinewall.app.ui.navigation.CineWallNavHost
+import com.cinewall.app.ui.navigation.LoadingPage
 import com.cinewall.app.ui.theme.CineWallTypography
 import com.cinewall.app.ui.theme.LocalThemePalette
 import com.cinewall.app.ui.theme.ThemeMode
@@ -35,24 +34,22 @@ import com.cinewall.app.ui.theme.rememberThemeColorScheme
 import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.utils.StoragePermissions
 
+
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         var isThemeReady = false
-        val splashScreen = installSplashScreen()
 
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         splashScreen.setKeepOnScreenCondition { !isThemeReady }
 
         setContent {
+            RequestMediaPermissionsIfNeeded()
             val configRepository = ConfigRepository(this.applicationContext)
 
-            val themeMode by configRepository.themeMode.get().collectAsStateWithLifecycle(
-                null
-            )
-            val themePalette by configRepository.themePalette.get().collectAsStateWithLifecycle(
-                null
-            )
+            val themeMode by configRepository.themeMode.get().collectAsStateWithLifecycle(null)
+            val themePalette by configRepository.themePalette.get().collectAsStateWithLifecycle(null)
 
             if (themeMode != null && themePalette != null) {
                 val mode = ThemeMode.entries.getOrElse(themeMode!!) { ThemeMode.DARK }
@@ -77,14 +74,8 @@ class MainActivity : ComponentActivity() {
             } else {
                 Box(
                     Modifier.fillMaxSize().background(Color.Black)
-                ) {
-
-                }
+                ) { }
             }
-
-//            viewModel.the
-            RequestMediaPermissionsIfNeeded()
-
         }
     }
 }
@@ -101,4 +92,21 @@ private fun RequestMediaPermissionsIfNeeded() {
     LaunchedEffect(needed) {
         if (needed) launcher.launch(StoragePermissions.mediaPermissions())
     }
+}
+
+@Composable
+fun Application(
+    repository: MediaRepository,
+    configRepository: ConfigRepository,
+    configViewModel: ConfigViewModel = ConfigViewModel(configRepository),
+) {
+    val allMedia  by repository.getAllMedia().collectAsState(null)
+    if(allMedia == null)
+        LoadingPage()
+    else
+        CineWallNavHost(
+            repository = repository,
+            configRepository = configRepository,
+            configViewModel = configViewModel
+        )
 }

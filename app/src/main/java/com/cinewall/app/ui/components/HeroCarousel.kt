@@ -61,26 +61,16 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ButtonColors
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
-import androidx.tv.material3.Carousel
-import androidx.tv.material3.CarouselState
-import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Glow
-import androidx.tv.material3.Icon
-import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import androidx.tv.material3.rememberCarouselState
 import coil.compose.AsyncImage
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.ui.theme.RatingGold
 import kotlinx.coroutines.delay
-import java.nio.file.WatchEvent
 import kotlin.time.Duration.Companion.milliseconds
 
 /** 首页 Hero 轮播：使用 Compose for TV 官方 Carousel */
@@ -97,7 +87,8 @@ fun HeroCarousel(
 
     LaunchedEffect(pagerState) {
         while (true) {
-            delay((autoScrollDelay).milliseconds)
+            Log.d("APP", "autoScrollDelay $autoScrollDelay")
+            delay(autoScrollDelay.milliseconds)
             val nextPage = if (pagerState.currentPage >= items.size - 1) {
                 0
             } else {
@@ -190,12 +181,13 @@ private fun HeroPage(
         onLongClick = {
             Log.i("HeroPage", "long Click: ${item.displayTitle}")
         },
-        modifier = Modifier.fillMaxSize().focusProperties {
-            if (isFirst)
-                left = FocusRequester.Cancel
-            if (isLast)
-                right = FocusRequester.Cancel
-        },
+        modifier = Modifier.fillMaxSize()
+            .focusProperties {
+                if (isFirst)
+                    left = FocusRequester.Cancel
+                if (isLast)
+                    right = FocusRequester.Cancel
+            }.tvTouchClick { onPlay(item) },
 ////        shape = RoundedCornerShape(16.dp)
         glow = CardDefaults.glow(
             focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp)

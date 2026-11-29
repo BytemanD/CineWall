@@ -1,8 +1,12 @@
 package com.cinewall.app.ui.viewmodels
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cinewall.app.repository.ConfigRepository
+import com.cinewall.app.ui.theme.ThemeMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,72 +18,81 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class ConfigViewModel(val rep: ConfigRepository) : ViewModel() {
 
-    // —— 应用配置 ——
-    private val _autoSubtitle = MutableStateFlow<Boolean>(rep.autoSubtitle.default)
-    val autoSubtitle: StateFlow<Boolean> = _autoSubtitle
-    private val _autoScanAfterStarted = MutableStateFlow<Boolean>(rep.autoScanAfterStarted.default)
-    val autoScanAfterStarted: StateFlow<Boolean> = _autoScanAfterStarted
-    private val _autoScrapAfterScan = MutableStateFlow<Boolean>(rep.autoScrapAfterScan.default)
-    val autoScrapAfterScan: StateFlow<Boolean> = _autoScrapAfterScan
-    private val _autoScrollDelay = MutableStateFlow<Int>(rep.autoScrollDelay.default)
-    val autoScrollDelay: StateFlow<Int> = _autoScrollDelay
+    val themeModes = listOf(
+        "跟随系统" to ThemeMode.SYSTEM.value,
+        "明亮" to ThemeMode.LIGHT.value,
+        "夜间" to ThemeMode.DARK.value
+    )
+    val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f).map {
+            speed -> "${speed}x" to speed
+    }
 
     // —— 主题配置 ——
-    val themeMode: StateFlow<Int> = rep.themeMode.get().stateIn(
+    val themeMode = rep.themeMode.get().stateIn(
         viewModelScope, SharingStarted.Eagerly, rep.themeMode.default
     )
-    val themePalette: StateFlow<String> =  rep.themePalette.get().stateIn(
+    val themePalette =  rep.themePalette.get().stateIn(
         viewModelScope, SharingStarted.Eagerly, rep.themePalette.default
     )
-
-//
+    // —— 应用配置 ——
+    val autoScanAfterStarted = rep.autoScanAfterStarted.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.autoScanAfterStarted.default
+    )
+    val autoScrapAfterScan = rep.autoScrapAfterScan.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.autoScrapAfterScan.default
+    )
+    val autoScrollDelay = rep.autoScrollDelay.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.autoScrollDelay.default
+    )
 
     // —— 刮削配置 ——
-    private val _tmdbLanguage = MutableStateFlow<String>(rep.tmdbLanguage.default)
-    val tmdbLanguage: StateFlow<String> = _tmdbLanguage
+    val tmdbLanguage = rep.tmdbLanguage.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.tmdbLanguage.default
+    )
 
     // —— 播放器设置 ——
-    private val _playbackAutoNext = MutableStateFlow<Boolean>(rep.playbackAutoNext.default)
-    val playbackAutoNext: StateFlow<Boolean> = _playbackAutoNext
-    private val _playbackRememberSpeed = MutableStateFlow<Boolean>(rep.playbackRememberSpeed.default)
-    val playbackRememberSpeed: StateFlow<Boolean> = _playbackRememberSpeed
-    private val _playbackSpeed = MutableStateFlow<Float>(rep.playbackSpeed.default)
-    val playbackSpeed: StateFlow<Float> = _playbackSpeed
-    private val _playbackLongPressSpeed = MutableStateFlow<Float>(rep.playbackLongPressSpeed.default)
-    val playbackLongPressSpeed: StateFlow<Float> = _playbackLongPressSpeed
-    private val _playbackSeekStepSeconds = MutableStateFlow<Int>(rep.playbackSeekStepSeconds.default)
-    val playbackSeekStepSeconds: StateFlow<Int> = _playbackSeekStepSeconds
-    private val _playbackScaleMode = MutableStateFlow<String>(rep.playbackScaleMode.default)
-    val playbackScaleMode: StateFlow<String> = _playbackScaleMode
-    private val _playbackShowCurrentTime = MutableStateFlow<Boolean>(rep.playbackShowCurrentTime.default)
-    val playbackShowCurrentTime: StateFlow<Boolean> = _playbackShowCurrentTime
-    private val _playbackShowProgressInfo = MutableStateFlow<Boolean>(rep.playbackShowProgressInfo.default)
-    val playbackShowProgressInfo: StateFlow<Boolean> = _playbackShowProgressInfo
+    val autoSubtitle: StateFlow<Boolean> = rep.autoSubtitle.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.autoSubtitle.default
+    )
+    val playbackAutoNext = rep.playbackAutoNext.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackAutoNext.default
+    )
+    val playbackRememberSpeed = rep.playbackRememberSpeed.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackRememberSpeed.default
+    )
+    val playbackSpeed = rep.playbackSpeed.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackSpeed.default
+    )
+    val playbackLongPressSpeed = rep.playbackLongPressSpeed.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackLongPressSpeed.default
+    )
+    val playbackSeekStepSeconds = rep.playbackSeekStepSeconds.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackSeekStepSeconds.default
+    )
+    val playbackScaleMode = rep.playbackScaleMode.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackScaleMode.default
+    )
+    val playbackShowCurrentTime = rep.playbackShowCurrentTime.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackShowCurrentTime.default
+    )
+    val playbackShowProgressInfo = rep.playbackShowProgressInfo.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackShowProgressInfo.default
+    )
+
 
     // —— 更新方法 ——
 
     fun updateAutoSubtitle(value: Boolean) {
-        viewModelScope.launch {
-            rep.autoSubtitle.set(value)
-            _autoSubtitle.value = value
-        }
+        viewModelScope.launch { rep.autoSubtitle.set(value) }
     }
     fun updateAutoScanAfterStarted(value: Boolean) {
-        viewModelScope.launch {
-            rep.autoScanAfterStarted.set(value)
-            _autoScanAfterStarted.value = value
-        }
+        viewModelScope.launch { rep.autoScanAfterStarted.set(value) }
     }
     fun updateAutoScrapAfterScan(value: Boolean) {
-        viewModelScope.launch {
-            rep.autoScrapAfterScan.set(value)
-            _autoScrapAfterScan.value = value
-        }
+        viewModelScope.launch { rep.autoScrapAfterScan.set(value) }
     }
     fun updateAutoScrollDelay(value: Int) {
-        viewModelScope.launch {
-            rep.autoScrollDelay.set(value)
-            _autoScrollDelay.value = value
+        viewModelScope.launch { rep.autoScrollDelay.set(value)
         }
     }
 
@@ -91,58 +104,47 @@ class ConfigViewModel(val rep: ConfigRepository) : ViewModel() {
     }
 
     fun updateTmdbLanguage(value: String) {
-        viewModelScope.launch {
-            rep.tmdbLanguage.set(value)
-            _tmdbLanguage.value = value
-        }
+        viewModelScope.launch { rep.tmdbLanguage.set(value) }
     }
 
     fun updatePlaybackAutoNext(value: Boolean) {
         viewModelScope.launch {
             rep.playbackAutoNext.set(value)
-            _playbackAutoNext.value = value
         }
     }
     fun updatePlaybackRememberSpeed(value: Boolean) {
         viewModelScope.launch {
             rep.playbackRememberSpeed.set(value)
-            _playbackRememberSpeed.value = value
         }
     }
     fun updatePlaybackSpeed(value: Float) {
         viewModelScope.launch {
             rep.playbackSpeed.set(value)
-            _playbackSpeed.value = value
         }
     }
     fun updatePlaybackLongPressSpeed(value: Float) {
         viewModelScope.launch {
             rep.playbackLongPressSpeed.set(value)
-            _playbackLongPressSpeed.value = value
         }
     }
     fun updatePlaybackSeekStepSeconds(value: Int) {
         viewModelScope.launch {
             rep.playbackSeekStepSeconds.set(value)
-            _playbackSeekStepSeconds.value = value
         }
     }
     fun updatePlaybackScaleMode(value: String) {
         viewModelScope.launch {
             rep.playbackScaleMode.set(value)
-            _playbackScaleMode.value = value
         }
     }
     fun updatePlaybackShowCurrentTime(value: Boolean) {
         viewModelScope.launch {
             rep.playbackShowCurrentTime.set(value)
-            _playbackShowCurrentTime.value = value
         }
     }
     fun updatePlaybackShowProgressInfo(value: Boolean) {
         viewModelScope.launch {
             rep.playbackShowProgressInfo.set(value)
-            _playbackShowProgressInfo.value = value
         }
     }
 

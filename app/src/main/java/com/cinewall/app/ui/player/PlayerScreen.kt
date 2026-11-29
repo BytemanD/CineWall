@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -551,6 +552,14 @@ private fun PlaybackContent(
             }
     ) {
         VideoPlayer(controller = controller, modifier = Modifier.fillMaxSize())
+        PlaybackStatusOverlay(
+            currentTime = currentTimeText,
+            position = position,
+            duration = duration,
+            showCurrentTime = currentSettings.showCurrentTime,
+            showProgress = currentSettings.showProgressInfo,
+            modifier = Modifier.fillMaxSize()
+        )
 
         AnimatedVisibility (
             visible = controlsVisible,
@@ -726,14 +735,6 @@ private fun PlaybackContent(
 
         AdjustmentHud(adjustment, modifier = Modifier.fillMaxSize())
 
-        PlaybackStatusOverlay(
-            currentTime = currentTimeText,
-            position = position,
-            duration = duration,
-            showCurrentTime = currentSettings.showCurrentTime,
-            showProgress = currentSettings.showProgressInfo,
-            modifier = Modifier.fillMaxSize()
-        )
 
         if (episodePickerOpen) {
             EpisodePickerDialog(

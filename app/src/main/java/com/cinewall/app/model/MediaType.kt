@@ -9,6 +9,7 @@ enum class MediaType {
 /** 扫描结果 */
 data class ScanResult(
     val totalFound: Int = 0,
+    val removedCount: Int = 0,
     val movies: Int = 0,
     val shows: Int = 0,
     val errors: List<String> = emptyList()

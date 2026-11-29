@@ -1,5 +1,6 @@
 package com.cinewall.app.ui.screen
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -18,13 +21,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -33,14 +39,17 @@ import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
+import com.cinewall.app.ui.components.BodyText
 import com.cinewall.app.ui.components.EmptyLibraryState
 import com.cinewall.app.ui.components.ChipGroup
 import com.cinewall.app.ui.components.DefaultBtn
-import com.cinewall.app.ui.components.MainTabs
+import com.cinewall.app.ui.components.HeadlineText
+import com.cinewall.app.ui.components.LabelText
 import com.cinewall.app.ui.components.SpacedRow
+import com.cinewall.app.ui.components.TextSize
 import com.cinewall.app.ui.components.TvPosterCard
+import com.cinewall.app.ui.viewmodels.LibraryViewModel
 import com.cinewall.app.utils.aggregateForDisplay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val KINDS = listOf("all", "movies", "shows")
@@ -52,16 +61,17 @@ private val SORTS = listOf("最近添加", "标题", "评分", "年份")
 fun LibraryScreen(
     repository: MediaRepository,
     configRepository: ConfigRepository,
+    modifier: Modifier = Modifier,
     initialKind: String = "all",
     onOpenDetail: (MediaItem) -> Unit,
-    onNavigate: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onNavigateToSetting: () -> Unit,
+    viewModel: LibraryViewModel = LibraryViewModel(repository, configRepository)
 ) {
     val scope = rememberCoroutineScope()
     var kind by remember(initialKind) {
-        mutableStateOf(KINDS.indexOf(initialKind).coerceAtLeast(0))
+        mutableIntStateOf(KINDS.indexOf(initialKind).coerceAtLeast(0))
     }
-    var sort by remember { mutableStateOf(0) }
+    var sort by remember { mutableIntStateOf(0) }
 
     val allItems by repository.getAllMedia().collectAsState(initial = emptyList())
     val movieItems by repository.getMediaByType(MediaType.MOVIE).collectAsState(initial = emptyList())
@@ -83,40 +93,32 @@ fun LibraryScreen(
         2 -> source.sortedByDescending { it.voteAverage }
         else -> source.sortedByDescending { it.year }
     }
-    Box(modifier = modifier
-        .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)) {
-        Column(modifier = modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        .padding(horizontal = 24.dp)
+    ) {
+        Column(modifier.fillMaxSize()) {
             Spacer(Modifier.height(8.dp))
             SpacedRow {
                 ChipGroup(KIND_LABELS, onChanged = { v -> kind = v }, label = "类别:")
                 Spacer(Modifier.weight(1f))
                 DefaultBtn(
-                    {
-                        scope.launch {
-                            var result = repository.scanFolders()
-                            if (configRepository.autoScrapAfterScan.get().first() && result.totalFound > 0) {
-                                repository.scrapeAllUnscraped()
-                            }
-                        }
-                    },
+                    { scope.launch { viewModel.scanAll() } },
                     label = "扫描",
-                    enabled = !repository.scanning
-                );
+                    enabled = !viewModel.scanning.collectAsState().value
+                )
                 DefaultBtn(
-                    {
-                        scope.launch { repository.scrapeAllUnscraped() }
-                    },
-                    label = "刮削", enabled =!repository.scraping
-                );
+                    { scope.launch { viewModel.scrapeAllUnscraped() } },
+                    label = "刮削",
+                    enabled =!viewModel.scraping.collectAsState().value
+                )
             }
             ChipGroup(SORTS, onChanged = { v -> sort = v }, label = "排序:")
-
+            Spacer(Modifier.height(2.dp))
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyLibraryState(
                         hasFolders = folders.isNotEmpty(),
-                        onAddFolder = { onNavigate(MainTabs.SETTINGS) },
+                        onAddFolder = { onNavigateToSetting() },
                         onScan = { scope.launch { repository.scanFolders() } },
                         title = "这里还没有内容",
                         description = if (folders.isEmpty())
@@ -129,26 +131,44 @@ fun LibraryScreen(
                     columns = GridCells.Adaptive(minSize = 148.dp),
                     modifier = Modifier
                         .fillMaxSize()
-                        .weight(1f)
+                        //                            .weight(1f)
                         .padding(horizontal = 30.dp),
                     contentPadding = PaddingValues(bottom = 56.dp, top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     items(items, key = { it.id }) { item ->
-                        TvPosterCard(item = item, width = 148.dp, showMeta = false, onClick = { onOpenDetail(item) })
+                        TvPosterCard(
+                            item = item,
+                            width = 148.dp,
+                            showMeta = false,
+                            onClick = { onOpenDetail(item) })
                     }
                 }
             }
         }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            BottomBar(viewModel, items.size)
+        }
+    }
+}
 
-        Text(
-            text = "${items.size} 部",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 48.dp, bottom = 12.dp)
-        )
+@Composable
+private fun BottomBar(viewModel: LibraryViewModel, itemSize: Int) {
+    Row(Modifier.fillMaxWidth()
+        .padding(horizontal = 24.dp, vertical = 8.dp)
+        .background(MaterialTheme.colorScheme.background),
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {}
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Row() {
+                BodyText("${itemSize} 部")
+            }
+
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            LabelText(viewModel.status.collectAsState().value)
+        }
     }
 }

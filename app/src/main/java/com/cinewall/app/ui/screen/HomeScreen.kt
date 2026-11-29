@@ -21,32 +21,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Card
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
+import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
-import com.cinewall.app.ui.components.AppHeader
 import com.cinewall.app.ui.components.EmptyLibraryState
 import com.cinewall.app.ui.components.HeroCarousel
-import com.cinewall.app.ui.components.MainTabs
 import com.cinewall.app.ui.components.MediaShelf
-import com.cinewall.app.ui.components.PrimaryTvButton
-import com.cinewall.app.ui.components.SelectableRow
+import com.cinewall.app.ui.viewmodels.HomeViewModel
 import com.cinewall.app.utils.aggregateForDisplay
 import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
     repository: MediaRepository,
+    configRepository: ConfigRepository,
     onOpenDetail: (MediaItem) -> Unit,
     onPlay: (MediaItem) -> Unit,
-    onNavigate: (String) -> Unit,
+    onNavigateToSetting: () -> Unit,
     onNavigateToLibrary: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = HomeViewModel(configRepository),
 ) {
+    val autoScrollDelay by viewModel.autoScrollDelay.collectAsStateWithLifecycle(5000)
+
     val scope = rememberCoroutineScope()
     var scanning by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
@@ -68,7 +70,7 @@ fun HomeScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyLibraryState(
                         hasFolders = folders.isNotEmpty(),
-                        onAddFolder = { onNavigate(MainTabs.SETTINGS) },
+                        onAddFolder = onNavigateToSetting,
                         onScan = {
                             scanning = true
                             scope.launch {
@@ -86,8 +88,11 @@ fun HomeScreen(
                     val recent = all.sortedByDescending { it.scannedAt }.take(14)
                     val hero = (all.filter { it.backdropPath.isNotBlank() || it.posterPath.isNotBlank() }
                         .ifEmpty { all }).take(8)
-                    HeroCarousel(items = hero, onPlay = onPlay, onDetails = onOpenDetail,
-                        autoScrollDelay = repository.getAutoScrollDelay())
+                    HeroCarousel(
+                        items = hero,
+                        onPlay = onPlay,
+                        onDetails = onOpenDetail,
+                        autoScrollDelay = autoScrollDelay)
                     Spacer(Modifier.height(28.dp))
                     MediaShelf(
                         title = "最近添加",

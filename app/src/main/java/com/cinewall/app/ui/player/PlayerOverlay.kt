@@ -2,10 +2,12 @@
 
 package com.cinewall.app.ui.player
 
+import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
+import android.view.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -45,6 +47,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -70,6 +73,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabDefaults
@@ -78,6 +82,7 @@ import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
 import com.cinewall.app.model.LONG_PRESS_SPEED_OPTIONS
 import com.cinewall.app.model.PlaybackSettings
+import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.tvTouchClick
 import com.cinewall.app.ui.theme.onColor
 import kotlin.math.abs
@@ -652,12 +657,10 @@ fun SettingsPanel(
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val rootFocus = remember { FocusRequester() }
-//    LaunchedEffect(Unit) {
-//        rootFocus.requestFocus()
-//    }
     Box(
-        modifier = modifier
-            .fillMaxSize()
+        modifier = modifier.fillMaxSize().background(
+            Color.Transparent
+        )
             .pointerInput(Unit) {
                 Log.i("PLAYER", "panel pointer")
                 detectTapGestures { offset ->
@@ -669,36 +672,62 @@ fun SettingsPanel(
             },
         contentAlignment = Alignment.CenterEnd
     ) {
-        Column(
-            modifier = Modifier.fillMaxHeight().width(460.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {}
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .blur(16.dp)
+                .background(Color.Black.copy(alpha = 0.3f))
+        ){
+            Column() {
 
-            TabRow(
-                selectedTabIndex = selectedTab,
-                modifier = Modifier.fillMaxWidth().height(36.dp),
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+                DefaultBtn({}, "XXXXXXXXXXXXXXx")
+            }
+
+        }
+        Column(
+            Modifier.blur(20.dp).background(Color.Blue.copy(alpha = 0.5f)).width(800.dp).height(800.dp)
+        ) {
+            Text("xxxxxxxxxxxxx", modifier = Modifier.fillMaxWidth())
+        }
+//            Spacer(Modifier.weight(1f).height(100.dp).background(Color.Blue))
+            Column(
+                modifier = Modifier.fillMaxHeight().width(460.dp).background(
+                    Color.Green
+                )
+//                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                ,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                tabTitles.forEachIndexed { index, title ->
-                    var tabModifier = Modifier.tvTouchClick {
-                        onInteract()
-                        selectedTab = index
-                    }
-                    if (index == 0) {
-                        tabModifier = tabModifier.focusRequester(rootFocus)
-                        LaunchedEffect(Unit) {
-                            rootFocus.requestFocus()
-                        }
-                    }
-                    Tab(
-                        selected = index == selectedTab,
-                        onClick = {
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    modifier = Modifier.fillMaxWidth().height(36.dp),
+                ) {
+                    tabTitles.forEachIndexed { index, title ->
+                        var tabModifier = Modifier.tvTouchClick {
                             onInteract()
                             selectedTab = index
-                        },
-                        onFocus = { onInteract() },
-                        // 面板是半透明黑背景，未选中 Tab 不能跟随亮色主题的深色 onSurface。
+                        }
+                        if (index == 0) {
+                            tabModifier = tabModifier.focusRequester(rootFocus)
+                            LaunchedEffect(Unit) {
+                                rootFocus.requestFocus()
+                            }
+                        }
+                        Tab(
+                            selected = index == selectedTab,
+                            onClick = {
+                                onInteract()
+                                selectedTab = index
+                            },
+                            onFocus = { onInteract() },
+                            // 面板是半透明黑背景，未选中 Tab 不能跟随亮色主题的深色 onSurface。
 //                        colors = TabDefaults.underlinedIndicatorTabColors(
 //                            contentColor = Color.White,
 //                            selectedContentColor = MaterialTheme.colorScheme.primary,
@@ -708,102 +737,104 @@ fun SettingsPanel(
 ////                            inactiveContentColor = Color.White.copy(alpha = 0.72f),
 ////                            focusedContentColor = Color.White
 //                        ),
-                        modifier = tabModifier
-                    ) {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
+                            modifier = tabModifier
+                        ) {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
                     }
                 }
-            }
-            HorizontalDivider(
+                HorizontalDivider(
 //                thickness = 2.dp,               // 控制粗细
 //                color = Color.Gray,             // 控制颜色
 //                modifier = Modifier.padding(horizontal = 16.dp) // 控制边距
-            )
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(8.dp).weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                when (selectedTab) {
-                    0 -> {
-                        SectionTitle("播放速度")
-                        ChoiceGrid(
-                            PLAYBACK_SPEEDS.map { "${it}x" to { onSpeed(it) } },
-                            selectedIndex = PLAYBACK_SPEEDS.indexOf(settings.speed)
-                        )
+                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp).weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    when (selectedTab) {
+                        0 -> {
+                            SectionTitle("播放速度")
+                            ChoiceGrid(
+                                PLAYBACK_SPEEDS.map { "${it}x" to { onSpeed(it) } },
+                                selectedIndex = PLAYBACK_SPEEDS.indexOf(settings.speed)
+                            )
 
-                        SectionTitle("长按临时倍速")
-                        ChoiceGrid(
-                            LONG_PRESS_SPEED_OPTIONS.map { speed ->
-                                "${speed}x" to { onLongPressSpeed(speed) }
-                            },
-                            selectedIndex = LONG_PRESS_SPEED_OPTIONS.indexOf(settings.longPressSpeed)
-                        )
+                            SectionTitle("长按临时倍速")
+                            ChoiceGrid(
+                                LONG_PRESS_SPEED_OPTIONS.map { speed ->
+                                    "${speed}x" to { onLongPressSpeed(speed) }
+                                },
+                                selectedIndex = LONG_PRESS_SPEED_OPTIONS.indexOf(settings.longPressSpeed)
+                            )
 
-                        SectionTitle("双击快进 / 快退步长")
-                        ChoiceGrid(
-                            listOf(5, 10, 15, 30).map { "${it}s" to { onSeekStep(it) } },
-                            selectedIndex = listOf(5, 10, 15, 30).indexOf(settings.seekStepSeconds)
-                        )
+                            SectionTitle("双击快进 / 快退步长")
+                            ChoiceGrid(
+                                listOf(5, 10, 15, 30).map { "${it}s" to { onSeekStep(it) } },
+                                selectedIndex = listOf(5, 10, 15, 30).indexOf(settings.seekStepSeconds)
+                            )
 
-                        SectionTitle("播放偏好")
-                        ChoiceGrid(
-                            listOf(
-                                "自动下一集：${if (settings.autoNext) "开" else "关"}" to onToggleAutoNext,
-                                "记住速度：${if (settings.rememberSpeed) "开" else "关"}" to onToggleRememberSpeed,
-                                "当前时间：${if (settings.showCurrentTime) "开" else "关"}" to onToggleShowCurrentTime,
-                                "视频进度：${if (settings.showProgressInfo) "开" else "关"}" to onToggleShowProgressInfo
-                            ),
-                            selectedIndex = -1
-                        )
-                    }
-                    1 -> {
-                        SectionTitle("画面比例")
-                        ChoiceGrid(
-                            SCALE_MODES.map { it.label to { onScaleMode(it) } },
-                            selectedIndex = SCALE_MODES.indexOf(ScaleMode.from(settings.scaleMode))
-                        )
+                            SectionTitle("播放偏好")
+                            ChoiceGrid(
+                                listOf(
+                                    "自动下一集：${if (settings.autoNext) "开" else "关"}" to onToggleAutoNext,
+                                    "记住速度：${if (settings.rememberSpeed) "开" else "关"}" to onToggleRememberSpeed,
+                                    "当前时间：${if (settings.showCurrentTime) "开" else "关"}" to onToggleShowCurrentTime,
+                                    "视频进度：${if (settings.showProgressInfo) "开" else "关"}" to onToggleShowProgressInfo
+                                ),
+                                selectedIndex = -1
+                            )
+                        }
+                        1 -> {
+                            SectionTitle("画面比例")
+                            ChoiceGrid(
+                                SCALE_MODES.map { it.label to { onScaleMode(it) } },
+                                selectedIndex = SCALE_MODES.indexOf(ScaleMode.from(settings.scaleMode))
+                            )
 
-                        SectionTitle("亮度")
-                        StepperRow("亮度 ${(brightness * 100).roundToInt()}%", onBrightnessDelta)
+                            SectionTitle("亮度")
+                            StepperRow("亮度 ${(brightness * 100).roundToInt()}%", onBrightnessDelta)
 
-                        SectionTitle("音量")
-                        StepperRow("音量 ${(volume * 100).roundToInt()}%", onVolumeDelta)
-                        SectionTitle("显示")
-                        SwitchRow(
-                            "系统时间",
-                            settings.showCurrentTime,
-                            onCheckedChange= { newValue ->
-                                onUpdateSettings { it.copy(showCurrentTime = newValue) }
-                            }
-                        )
-                        SwitchRow(
-                            "进度",
-                            settings.showProgressInfo,
-                            onCheckedChange= { newValue ->
-                                onUpdateSettings { it.copy(showProgressInfo = newValue) }
-                            }
-                        )
-                    }
-                    2 -> {
-                        SectionTitle("字幕轨")
-                        TrackOptionList(textTracks, onTextTrack)
+                            SectionTitle("音量")
+                            StepperRow("音量 ${(volume * 100).roundToInt()}%", onVolumeDelta)
+                            SectionTitle("显示")
+                            SwitchRow(
+                                "系统时间",
+                                settings.showCurrentTime,
+                                onCheckedChange= { newValue ->
+                                    onUpdateSettings { it.copy(showCurrentTime = newValue) }
+                                }
+                            )
+                            SwitchRow(
+                                "进度",
+                                settings.showProgressInfo,
+                                onCheckedChange= { newValue ->
+                                    onUpdateSettings { it.copy(showProgressInfo = newValue) }
+                                }
+                            )
+                        }
+                        2 -> {
+                            SectionTitle("字幕轨")
+                            TrackOptionList(textTracks, onTextTrack)
 
-                        SectionTitle("默认字幕")
-                        ChoiceGrid(
-                            listOf("同名字幕：${if (settings.autoSubtitle) "开" else "关"}" to onToggleAutoSubtitle),
-                            selectedIndex = -1
-                        )
-                    }
-                    3 -> {
-                        SectionTitle("音轨")
-                        TrackOptionList(audioTracks, onAudioTrack)
+                            SectionTitle("默认字幕")
+                            ChoiceGrid(
+                                listOf("同名字幕：${if (settings.autoSubtitle) "开" else "关"}" to onToggleAutoSubtitle),
+                                selectedIndex = -1
+                            )
+                        }
+                        3 -> {
+                            SectionTitle("音轨")
+                            TrackOptionList(audioTracks, onAudioTrack)
+                        }
                     }
                 }
-            }
+
+
         }
     }
 }
@@ -951,6 +982,7 @@ private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean
         Switch(checked, onCheckedChange)
     }
 }
+@SuppressLint("DefaultLocale")
 fun formatTime(ms: Long): String {
     if (ms <= 0) return "00:00"
     val totalSeconds = ms / 1000

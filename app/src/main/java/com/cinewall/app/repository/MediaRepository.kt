@@ -73,8 +73,8 @@ interface MediaRepository {
     fun getAutoScanAfterStarted(): Boolean
     fun setAutoScanAfterStarted(value: Boolean)
 
-
-    fun getAutoScrollDelay(): Int
-    fun setAutoScrollDelay(value: Int)
+//
+//    fun getAutoScrollDelay(): Int
+//    fun setAutoScrollDelay(value: Int)
 
 }

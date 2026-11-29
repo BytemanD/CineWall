@@ -246,17 +246,15 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
             }
         }
 
-        GlobalSnackBar.show("扫描完成：新增 $newCount 部，移除 $removedCount 部")
-
         val movies = distinct.count { it.mediaType == MediaType.MOVIE }
         val shows = distinct.count { it.mediaType == MediaType.TV_SHOW }
         _scanning = false
-        return ScanResult(totalFound = newCount, movies = movies, shows = shows)
+        return ScanResult(totalFound = newCount, movies = movies, shows = shows, removedCount= removedCount)
     }
 
     override suspend fun scrapeItem(item: MediaItem): MediaItem {
         Log.d("CineWallScrape", "scrapeItem start: id=${item.id} fileName=${item.fileName} title=${item.title} source=${item.source} scraped=${item.scraped}")
-        GlobalSnackBar.show("开始刮削 「${item.displayTitle}」")
+
         val scraper = currentScraper()
         return withContext(Dispatchers.IO) {
             val scraped = scraper.scrape(item)
@@ -282,7 +280,6 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
             unscraped.forEach { it ->
                 Log.d("CineWallScrape", "  unscraped: id=${it.id} fileName=${it.fileName} title=${it.title}")
             }
-            GlobalSnackBar.show("开始刮削 ...")
             Log.i("APP", "start scrape all unscraped")
             val scraped = scraper.scrapeAll(unscraped)
             Log.d("CineWallScrape", "scrapeAllUnscraped: scraped ${scraped.size} items")
@@ -290,7 +287,6 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
                 Log.d("CineWallScrape", "  scraped result: id=${it.id} scraped=${it.scraped} source=${it.source} title=${it.title}")
             }
             db.mediaDao().insert(scraped)
-            GlobalSnackBar.show("刮削完成：${scraped.size} 部")
             scraped.size
         }
         _scraping = false
@@ -344,8 +340,8 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
     override fun setAutoScanAfterStarted(value: Boolean) =
         prefs.edit().putBoolean(KEY_autoScanAfterStarted, value).apply()
 
-    override fun getAutoScrollDelay(): Int =
-        prefs.getInt(KEY_POSTER_AUTO_SCROLL_DELAY, 5000) ?: 5000
-    override fun setAutoScrollDelay(value: Int) =
-        prefs.edit().putInt(KEY_POSTER_AUTO_SCROLL_DELAY, value).apply()
+//    override fun getAutoScrollDelay(): Int =
+//        prefs.getInt(KEY_POSTER_AUTO_SCROLL_DELAY, 5000) ?: 5000
+//    override fun setAutoScrollDelay(value: Int) =
+//        prefs.edit().putInt(KEY_POSTER_AUTO_SCROLL_DELAY, value).apply()
 }

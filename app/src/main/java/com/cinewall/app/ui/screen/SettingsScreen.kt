@@ -99,20 +99,20 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsState()
     val themePalette by viewModel.themePalette.collectAsState()
 
-    val palette by remember { mutableStateOf(ThemePalette.fromId(themePalette)) }
-    val tmdbLanguage by configRepository.tmdbLanguage.get().collectAsState(initial = configRepository.tmdbLanguage.default)
-    val playbackAutoNext by configRepository.playbackAutoNext.get().collectAsState(initial = configRepository.playbackAutoNext.default)
-    val playbackRememberSpeed by configRepository.playbackRememberSpeed.get().collectAsState(initial = configRepository.playbackRememberSpeed.default)
-    val playbackSpeed by configRepository.playbackSpeed.get().collectAsState(initial = configRepository.playbackSpeed.default)
-    val playbackLongPressSpeed by configRepository.playbackLongPressSpeed.get().collectAsState(initial = configRepository.playbackLongPressSpeed.default)
-    val playbackSeekStepSeconds by configRepository.playbackSeekStepSeconds.get().collectAsState(initial = configRepository.playbackSeekStepSeconds.default)
-    val playbackScaleMode by configRepository.playbackScaleMode.get().collectAsState(initial = configRepository.playbackScaleMode.default)
-    val playbackShowCurrentTime by configRepository.playbackShowCurrentTime.get().collectAsState(initial = configRepository.playbackShowCurrentTime.default)
-    val playbackShowProgressInfo by configRepository.playbackShowProgressInfo.get().collectAsState(initial = configRepository.playbackShowProgressInfo.default)
-    val autoSubtitle by configRepository.autoSubtitle.get().collectAsState(initial = configRepository.autoSubtitle.default)
-    val autoScanAfterStarted by configRepository.autoScanAfterStarted.get().collectAsState(initial = configRepository.autoScanAfterStarted.default)
-    val autoScrapAfterScan by configRepository.autoScrapAfterScan.get().collectAsState(initial = configRepository.autoScrapAfterScan.default)
-    val autoScrollDelay by configRepository.autoScrollDelay.get().collectAsState(initial = configRepository.autoScrollDelay.default)
+    val autoScanAfterStarted by viewModel.autoScanAfterStarted.collectAsState()
+    val autoScrapAfterScan by viewModel.autoScrapAfterScan.collectAsState()
+    val autoScrollDelay by viewModel.autoScrollDelay.collectAsState()
+
+    val tmdbLanguage by viewModel.tmdbLanguage.collectAsState()
+    val playbackAutoNext by viewModel.playbackAutoNext.collectAsState()
+    val playbackRememberSpeed by viewModel.playbackRememberSpeed.collectAsState()
+    val playbackSpeed by viewModel.playbackSpeed.collectAsState()
+    val playbackLongPressSpeed by viewModel.playbackLongPressSpeed.collectAsState()
+    val playbackSeekStepSeconds by viewModel.playbackSeekStepSeconds.collectAsState()
+    val playbackScaleMode by viewModel.playbackScaleMode.collectAsState()
+    val playbackShowCurrentTime by viewModel.playbackShowCurrentTime.collectAsState()
+    val playbackShowProgressInfo by viewModel.playbackShowProgressInfo.collectAsState()
+    val autoSubtitle by viewModel.autoSubtitle.collectAsState(initial = configRepository.autoSubtitle.default)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -154,11 +154,7 @@ fun SettingsScreen(
                     SettingRadioGroupRow(
                         label = "模式",
                         subtitle = "明亮 / 夜间 / 跟随系统",
-                        items = listOf(
-                            "跟随系统" to ThemeMode.SYSTEM.value,
-                            "明亮" to ThemeMode.LIGHT.value,
-                            "夜间" to ThemeMode.DARK.value
-                        ),
+                        items = viewModel.themeModes,
                         selected = themeMode,
                         onSelect = { viewModel.updateThemeMode(it) },
                     )
@@ -269,20 +265,14 @@ fun SettingsScreen(
                         label = "记住播放速度",
                         subtitle = "把播放器里调整过的倍速保存下来",
                         checked = playbackRememberSpeed,
-                        onCheckedChange = { checked ->
-                            viewModel.updatePlaybackRememberSpeed(checked)
-                        }
+                        onCheckedChange = { checked -> viewModel.updatePlaybackRememberSpeed(checked) }
                     )
                     SettingRadioGroupRow(
                         label = "默认播放速度",
                         subtitle = "当前 $playbackSpeed x",
-                        items = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f).map { speed ->
-                            (if (speed == 1.0f) "1x" else "${speed}x") to speed
-                        },
+                        items = viewModel.speeds,
                         selected = playbackSpeed,
-                        onSelect = { speed ->
-                            viewModel.updatePlaybackSpeed(speed)
-                        }
+                        onSelect = { viewModel.updatePlaybackSpeed(it) }
                     )
                 }
             }

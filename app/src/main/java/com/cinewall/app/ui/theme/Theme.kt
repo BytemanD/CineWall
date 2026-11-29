@@ -28,29 +28,18 @@ val LocalThemePalette = compositionLocalOf { ThemePalette.CLASSIC }
 @Composable
 fun CineWallTheme(
     configViewModel: ConfigViewModel,
-    forDarkMode: Boolean = false,
+    darkMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val themeMode by configViewModel.themeMode.collectAsStateWithLifecycle()
     val themePalette by configViewModel.themePalette.collectAsState()
-    val mode = ThemeMode.entries.getOrElse(
-        if (forDarkMode) ThemeMode.DARK.value else themeMode) { ThemeMode.SYSTEM }
+    val mode = if (darkMode) ThemeMode.DARK else ThemeMode.entries.getOrElse(themeMode) { ThemeMode.SYSTEM }
     val darkMode = when (mode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val palette = ThemePalette.fromId(configViewModel.themePalette.collectAsState().value)
-    Log.i("APP", "use theme：dark: $darkMode, Palette: ${themePalette}")
-
-    var loaded by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        configViewModel.load()
-        loaded = true
-    }
-    if (!loaded)
-        LoadingPage()
-    else
         CompositionLocalProvider(LocalThemePalette provides palette) {
             MaterialTheme(
                 colorScheme = rememberThemeColorScheme(palette, darkMode),
