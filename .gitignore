@@ -55,4 +55,4 @@ key.properties
 .DS_Store
 Thumbs.db
 
-cinewall.properties
+application.yml

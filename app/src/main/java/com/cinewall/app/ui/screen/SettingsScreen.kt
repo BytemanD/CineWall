@@ -48,7 +48,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import com.cinewall.app.model.PosterScrollDelay
+import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.model.TmdbLanguage
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
@@ -212,16 +212,17 @@ fun SettingsScreen(
                 }
             }
 
+            val posterScrollDelay = ConfigLoader.CONF.ui.posterScrollDelay.map {
+                "${it / 1000}秒" to it
+            }
             SettingsCard(title = "应用", subtitle = "应用配置") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingRadioGroupRow(
                         label = "轮播间隔",
                         subtitle = "海报墙轮播间隔时间",
-                        items = PosterScrollDelay.entries.map { it.label to it.value },
-                        selected = PosterScrollDelay.fromValue(autoScrollDelay).value,
-                        onSelect = { v ->
-                            viewModel.updateAutoScrollDelay(v)
-                        }
+                        items = posterScrollDelay,
+                        selected = autoScrollDelay,
+                        onSelect = { v -> viewModel.updateAutoScrollDelay(v) }
                     )
                     SettingSwitchRow(
                         label = "启动后自动扫描",
@@ -368,8 +369,8 @@ fun SettingsScreen(
                 subtitle = "元数据来源：TMDb 优先，失败时自动改用豆瓣 · 语言：${TmdbLanguage.fromCode(tmdbLanguage).label}"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Alert("TMDb API", type = if (repository.loadTmdbApiKey() != null) AlertType.SUCCESS else AlertType.ERROR)
-                    Alert("豆瓣 API", type = if (repository.loadDoubanApiKey() != null) AlertType.SUCCESS else AlertType.ERROR)
+                    Alert("TMDb API", type = if (ConfigLoader.CONF.tmdb.apiKey != null) AlertType.SUCCESS else AlertType.ERROR)
+                    Alert("豆瓣 API", type = if (ConfigLoader.CONF.douban.apiKey != null) AlertType.SUCCESS else AlertType.ERROR)
                     SettingRadioGroupRow(
                         label = "TMDb 元数据语言",
                         subtitle = "下一次刮削生效",

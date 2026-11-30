@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.model.*
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -12,25 +13,33 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(na
 class ConfigRepository(context: Context) {
 
     // 播放配置（Application 生命周期）
-    val autoSubtitle = context.settingsDataStore.boolPrefsOption("autoSubtitle", false)
-    val autoScanAfterStarted = context.settingsDataStore.boolPrefsOption("autoScanAfterStarted", false)
-    val autoScrapAfterScan = context.settingsDataStore.boolPrefsOption("autoScrapAfterScan", false)
-    val autoScrollDelay = context.settingsDataStore.intPrefsOption("autoScrollDelay", 5000)
-
-    // 主题配置
+    val autoSubtitle = context.settingsDataStore.boolPrefsOption("autoSubtitle",
+        ConfigLoader.CONF.library.autoSubtitle)
+    val autoScanAfterStarted = context.settingsDataStore.boolPrefsOption("autoScanAfterStarted",
+        ConfigLoader.CONF.library.autoScanAfterStarted)
+    val autoScrapAfterScan = context.settingsDataStore.boolPrefsOption("autoScrapAfterScan",
+        ConfigLoader.CONF.library.autoScrapAfterScan)
+    // UI配置
     val themeMode = context.settingsDataStore.intPrefsOption("theme_mode", 0)
-    val themePalette = context.settingsDataStore.stringPrefsOption("theme_palette", "classic")
+    val themePalette = context.settingsDataStore.stringPrefsOption("theme_palette",
+        ConfigLoader.CONF.ui.themePalette)
+    val autoScrollDelay = context.settingsDataStore.intPrefsOption("autoScrollDelay",
+        ConfigLoader.CONF.ui.defaultPosterScrollDelay)
 
     // 刮削配置
     val tmdbLanguage = context.settingsDataStore.stringPrefsOption("tmdb_language", "zh-CN")
 
     // 播放器设置
-    val playbackAutoNext = context.settingsDataStore.boolPrefsOption("playback_autoNext", true)
-    val playbackRememberSpeed = context.settingsDataStore.boolPrefsOption("playback_rememberSpeed", true)
+    val playbackAutoNext = context.settingsDataStore.boolPrefsOption("playback_autoNext",
+        ConfigLoader.CONF.player.playbackAutoNext)
+    val playbackRememberSpeed = context.settingsDataStore.boolPrefsOption("playback_rememberSpeed",
+        ConfigLoader.CONF.player.playbackRememberSpeed)
     val playbackSpeed = context.settingsDataStore.floatPrefsOption("playback_speed", 1.0f)
     val playbackLongPressSpeed = context.settingsDataStore.floatPrefsOption("playback_longPressSpeed", 2.0f)
     val playbackSeekStepSeconds = context.settingsDataStore.intPrefsOption("playback_seekStepSeconds", 10)
     val playbackScaleMode = context.settingsDataStore.stringPrefsOption("playback_scaleMode", "FIT")
-    val playbackShowCurrentTime = context.settingsDataStore.boolPrefsOption("playback_showCurrentTime", true)
-    val playbackShowProgressInfo = context.settingsDataStore.boolPrefsOption("playback_showProgressInfo", true)
+    val playbackShowCurrentTime = context.settingsDataStore.boolPrefsOption("playback_showCurrentTime",
+        ConfigLoader.CONF.player.playbackShowCurrentTime)
+    val playbackShowProgressInfo = context.settingsDataStore.boolPrefsOption("playback_showProgressInfo",
+        ConfigLoader.CONF.player.playbackShowProgressInfo)
 }

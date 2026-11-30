@@ -33,17 +33,9 @@ interface MediaRepository {
     /** 移除单个媒体文件夹（同时释放已持久化的 URI 权限） */
     fun removeScanFolder(uri: String)
 
-    /** 覆盖 TMDb API Key（可选；默认使用构建期注入的密钥） */
-    fun saveTmdbApiKey(key: String?)
-    /** 读取 TMDb API Key（优先手动覆盖值，否则取构建配置） */
-    fun loadTmdbApiKey(): String?
-    /** 读取豆瓣 API Key（TMDb 找不到时的备用源，来自构建配置） */
-    fun loadDoubanApiKey(): String?
     /** TMDb 刮削使用的元数据语言（zh-CN / en-US 等） */
     fun saveTmdbLanguage(code: String)
     fun loadTmdbLanguage(): String
-    /** 是否使用构建配置中的密钥（而非手动覆盖） */
-    fun isUsingBuiltInApiKey(): Boolean
 
     /** 主题模式：0=跟随系统, 1=明亮, 2=夜间 */
     fun saveThemeMode(mode: Int)

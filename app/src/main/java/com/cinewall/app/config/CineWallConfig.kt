@@ -1,0 +1,47 @@
+package com.cinewall.app.config
+
+/** CineWall 刮削配置，从本地 application-default.yml 读取。
+ *
+ * 配置文件位于项目根目录，构建时复制到 src/main/assets/application-default.yml。
+ * 该文件不提交到代码仓库。若不存在，所有字段为 null，刮削功能不可用但应用正常运行。
+ */
+data class CineWallConfig(
+    val ui: UIConfig = UIConfig(),
+    val tmdb: TmdbConfig = TmdbConfig(),
+    val library: LibraryConfig = LibraryConfig(),
+    val player: PlayerConfig = PlayerConfig(),
+    val douban: DoubanConfig = DoubanConfig(),
+)
+
+/** TMDb 刮削源配置 */
+data class TmdbConfig(
+    val apiKey: String? = null
+)
+
+/** 豆瓣刮削源配置 */
+data class DoubanConfig(
+    val apiKey: String? = null
+)
+
+data class UIConfig(
+    val posterScrollDelay: List<Int> = listOf(5_000, 7_000, 10_000, 15_000),
+    val defaultPosterScrollDelay: Int = 5_000,
+
+    val themePalette: String = "classic"
+)
+
+data class LibraryConfig(
+    val autoSubtitle: Boolean =  true,
+    val autoScanAfterStarted: Boolean =  true,
+    val autoScrapAfterScan: Boolean =  true,
+)
+
+data class PlayerConfig(
+    //  可选的播放倍数
+    val speeds: List<Float> = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f),
+
+    val playbackAutoNext: Boolean =  true,
+    val playbackRememberSpeed: Boolean =  true,
+    val playbackShowCurrentTime: Boolean =  false,
+    val playbackShowProgressInfo: Boolean = false,
+)

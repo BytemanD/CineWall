@@ -59,27 +59,30 @@ app/src/main/java/com/cinewall/app/
 
 1. 打开“设置” → “添加文件夹”，选择一个或多个本地磁盘/U盘目录（SAF 文档树选择，会持久化 URI 权限）。
 2. 点击“扫描媒体库”，自动识别视频并分为电影/剧集，写入 Room 数据库。
-3. 点击“刮削元数据”，自动补全海报与详情（密钥已随应用构建，无需在界面填写）。
+3. 点击“刮削元数据”，自动补全海报与详情（密钥从本地配置文件读取，无需在界面填写）。
 4. 主页海报墙点击影片 → 播放（ExoPlayer 全屏）。
 
 ## 刮削密钥配置
 
-密钥在**构建期**注入到 `BuildConfig`，构建出的 APK 直接可用：
+密钥放在项目文件 `app/src/main/resources/application.yml`中，该文件**不提交到代码仓库**。
 
-- 项目根目录 `cinewall.properties`（可参考 `cinewall.properties.example`）：
-  ```properties
-  TMDB_API_KEY=...
-  DOUBAN_API_KEY=...
-  ```
-- 或用环境变量覆盖（优先级更高）：`TMDB_API_KEY=... DOUBAN_API_KEY=... ./gradlew assembleDebug`
+```yaml
+tmdb:
+  apiKey: ...
 
-支持 TMDb 传统 `api_key` 和 `eyJ` 开头的 Read Access Token（Bearer）。TMDb 无匹配或请求失败时自动切换到豆瓣 API v2；设置页仍可临时覆盖 TMDb 密钥并一键恢复构建配置。TMDb 元数据语言可在设置页「刮削」里选择（简体中文 / 繁体中文 / English / 日本語），配置语言匹配不到时会自动用 `en-US` 再搜一次；「重新刮削全部」可覆盖已有结果。
+douban:
+  apiKey: ...
+```
+
+若没有该文件，应用仍可正常浏览和播放，只是刮削功能不可用。
+
+支持 TMDb 传统 `api_key` 和 `eyJ` 开头的 Read Access Token（Bearer）。TMDb 无匹配或请求失败时自动切换到豆瓣 API v2；TMDb 元数据语言可在设置页「刮削」里选择（简体中文 / 繁体中文 / English / 日本語），配置语言匹配不到时会自动用 `en-US` 再搜一次；「重新刮削全部」可覆盖已有结果。
 5. 顶部标签切换“电影/剧集”；设置中切换“主题模式”（明亮/夜间/跟随系统）。
 
 ## 构建
 
 ```bash
-cd /home/byteman/code/CineWall
+cd CineWall2
 ./gradlew assembleDebug
 ```
 

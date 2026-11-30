@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.ui.theme.ThemeMode
 import kotlinx.coroutines.delay
@@ -23,9 +24,7 @@ class ConfigViewModel(val rep: ConfigRepository) : ViewModel() {
         "明亮" to ThemeMode.LIGHT.value,
         "夜间" to ThemeMode.DARK.value
     )
-    val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f).map {
-            speed -> "${speed}x" to speed
-    }
+    val speeds = ConfigLoader.CONF.player.speeds.map { speed -> "${speed}x" to speed }
 
     // —— 主题配置 ——
     val themeMode = rep.themeMode.get().stateIn(
@@ -92,8 +91,7 @@ class ConfigViewModel(val rep: ConfigRepository) : ViewModel() {
         viewModelScope.launch { rep.autoScrapAfterScan.set(value) }
     }
     fun updateAutoScrollDelay(value: Int) {
-        viewModelScope.launch { rep.autoScrollDelay.set(value)
-        }
+        viewModelScope.launch { rep.autoScrollDelay.set(value) }
     }
 
     fun updateThemeMode(value: Int) {

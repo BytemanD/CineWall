@@ -1,25 +1,9 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
     id("androidx.navigation.safeargs")
-}
-
-// 刮削接口密钥：环境变量 > 项目根目录 cinewall.properties > 空字符串。
-// 构建期写入 BuildConfig，安装后的应用开箱即用，无需在 UI 里填写。
-val cinewallSecrets = Properties().apply {
-    val file = rootProject.file("cinewall.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}
-fun secret(name: String): String {
-    val fromEnv = System.getenv(name)?.trim().orEmpty()
-    val fromFile = cinewallSecrets.getProperty(name, "").trim()
-    return (fromEnv.ifEmpty { fromFile })
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
 }
 
 android {
@@ -33,8 +17,6 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "TMDB_API_KEY", "\"${secret("TMDB_API_KEY")}\"")
-        buildConfigField("String", "DOUBAN_API_KEY", "\"${secret("DOUBAN_API_KEY")}\"")
     }
 
     buildTypes {
@@ -139,6 +121,10 @@ dependencies {
     implementation("androidx.media:media:1.7.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
 
+    // Hoplite config library (reads application.yml from assets at runtime)
+    implementation("com.sksamuel.hoplite:hoplite-core:2.9.0")
+    implementation("com.sksamuel.hoplite:hoplite-yaml:2.9.0")
+
     // Test
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
@@ -153,3 +139,23 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
         freeCompilerArgs += "-Xopt-in=kotlin.RequiresOptIn"
     }
 }
+
+// 将本地 application.yml 复制到 assets，供 Hoplite 运行时读取
+// 若文件不存在，assets 中也不会有该文件，刮削功能将不可用但应用正常运行
+//tasks.register("copyCinewallConfig") {
+//    val src = rootProject.file("application.yml")
+//    val destDir = file("${projectDir}/src/main/resources")
+//    val dest = file("${destDir}/application-prod.yml")
+//    doLast {
+//        destDir.mkdirs()
+//        if (src.exists()) {
+//            src.copyTo(dest, overwrite = true)
+//            println("CineWall config copied to: ${dest.absolutePath}")
+//        } else {
+//            println("CineWall config not found at ${src.absolutePath}. Scraping will be disabled.")
+//        }
+//    }
+//}
+//tasks.named("preBuild") {
+//    dependsOn("copyCinewallConfig")
+//}

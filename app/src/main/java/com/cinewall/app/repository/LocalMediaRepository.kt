@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
-import com.cinewall.app.BuildConfig
+import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.db.AppDatabase
 import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.model.MediaItem
@@ -28,7 +28,6 @@ import androidx.core.content.edit
 
 const val PREF_NAME = "cinewall_prefs"
 const val KEY_SCAN_FOLDERS = "scan_folders"
-const val KEY_TMDB_API_KEY = "tmdb_api_key"
 const val KEY_TMDB_LANGUAGE = "tmdb_language"
 const val KEY_THEME_MODE = "theme_mode" // 0 system,1 light,2 dark
 const val KEY_THEME_PALETTE = "theme_palette"
@@ -87,27 +86,12 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
         }
     }
 
-    override fun saveTmdbApiKey(key: String?) {
-        prefs.edit().putString(KEY_TMDB_API_KEY, key ?: "").apply()
-    }
-
-    /** 手动覆盖值优先；没有时用构建期写入 BuildConfig 的密钥（安装即可用） */
-    override fun loadTmdbApiKey(): String? =
-        prefs.getString(KEY_TMDB_API_KEY, null)?.takeIf { it.isNotBlank() }
-            ?: BuildConfig.TMDB_API_KEY.takeIf { it.isNotBlank() }
-
-    override fun loadDoubanApiKey(): String? =
-        BuildConfig.DOUBAN_API_KEY.takeIf { it.isNotBlank() }
-
     override fun saveTmdbLanguage(code: String) {
         prefs.edit().putString(KEY_TMDB_LANGUAGE, code).apply()
     }
 
     override fun loadTmdbLanguage(): String =
         prefs.getString(KEY_TMDB_LANGUAGE, "zh-CN") ?: "zh-CN"
-
-    override fun isUsingBuiltInApiKey(): Boolean =
-        prefs.getString(KEY_TMDB_API_KEY, null).isNullOrBlank()
 
     override fun saveThemeMode(mode: Int) {
         prefs.edit { putInt(KEY_THEME_MODE, mode) }
@@ -158,9 +142,9 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
 
     /** TMDb 优先，找不到 / 失败时自动用豆瓣，两者都没配置则用本地信息 */
     private fun buildScraper(): MetadataScraper {
-        val tmdbKey = loadTmdbApiKey()
+        val tmdbKey = ConfigLoader.CONF.tmdb.apiKey
         val tmdbLanguage = loadTmdbLanguage()
-        val douban = DoubanScraper(loadDoubanApiKey().orEmpty())
+        val douban = DoubanScraper(ConfigLoader.CONF.douban.apiKey.orEmpty())
         return when {
             !tmdbKey.isNullOrBlank() -> FallbackScraper(TmdbScraper(tmdbKey, tmdbLanguage), douban)
             douban.isAvailable -> douban
@@ -373,7 +357,7 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
     }
 
     override suspend fun getTmdbSeasonCounts(tmdbId: Int): Map<Int, Int> {
-        val tmdbKey = loadTmdbApiKey()
+        val tmdbKey = ConfigLoader.CONF.tmdb.apiKey
         if (tmdbKey.isNullOrBlank()) return emptyMap()
         return withContext(Dispatchers.IO) {
             TmdbScraper(tmdbKey, loadTmdbLanguage()).getSeasonEpisodeCounts(tmdbId)

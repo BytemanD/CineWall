@@ -1,0 +1,5 @@
+tmdb:
+  apiKey: null
+
+douban:
+  apiKey: null
