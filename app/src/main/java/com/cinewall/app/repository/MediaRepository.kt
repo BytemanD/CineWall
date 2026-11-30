@@ -57,7 +57,7 @@ interface MediaRepository {
     /** 刮削指定项的元数据 */
     suspend fun scrapeItem(item: MediaItem): MediaItem
     /** 刮削所有未刮削项 */
-    suspend fun scrapeAllUnscraped(): Int
+    suspend fun scrapeAllUnscraped(updateProgress: (Int) -> Unit = {}): Int
     /** 刮削全部条目；force=true 时会覆盖已有刮削结果（用于修正确认刮错的数据） */
     suspend fun scrapeAll(force: Boolean = false): Int
     /** 从本地数据库获取该媒体项的每季集数信息：seasonNumber -> episodeCount */

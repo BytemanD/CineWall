@@ -9,8 +9,17 @@ interface MetadataScraper {
     suspend fun scrape(item: MediaItem): MediaItem
 
     /** 批量刮削 */
-    suspend fun scrapeAll(items: List<MediaItem>): List<MediaItem> =
-        items.map { scrape(it) }
+    suspend fun scrapeAll(items: List<MediaItem>,
+                          updateProgress: (Int) -> Unit = {}
+    ): List<MediaItem> {
+        var completed = 0
+        return items.map {
+            val result = scrape(it)
+            completed += 1
+            updateProgress(completed * 100 / items.size)
+            result
+        }
+    }
 
     /** 是否可用（如是否配置了 API Key） */
     val isAvailable: Boolean

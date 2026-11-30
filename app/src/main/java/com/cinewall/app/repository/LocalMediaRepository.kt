@@ -269,7 +269,7 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
         }
     }
 
-    override suspend fun scrapeAllUnscraped(): Int {
+    override suspend fun scrapeAllUnscraped(updateProgress: (Int) -> Unit): Int {
         Log.d("CineWallScrape", "scrapeAllUnscraped start")
         val scraper = currentScraper()
 
@@ -282,7 +282,7 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
                 Log.d("CineWallScrape", "  unscraped: id=${it.id} fileName=${it.fileName} title=${it.title}")
             }
             Log.i("APP", "start scrape all unscraped")
-            val scraped = scraper.scrapeAll(unscraped)
+            val scraped = scraper.scrapeAll(unscraped, updateProgress=updateProgress)
             Log.d("CineWallScrape", "scrapeAllUnscraped: scraped ${scraped.size} items")
             scraped.forEach { it ->
                 Log.d("CineWallScrape", "  scraped result: id=${it.id} scraped=${it.scraped} source=${it.source} title=${it.title}")

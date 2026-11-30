@@ -1,9 +1,6 @@
 package com.cinewall.app.config
 
-import android.content.Context
-import android.util.Log
 import com.sksamuel.hoplite.ConfigLoaderBuilder
-import com.sksamuel.hoplite.PropertySource
 import com.sksamuel.hoplite.addResourceSource
 
 /** 从 assets/application-default.yml 读取 CineWall 配置。

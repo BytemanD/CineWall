@@ -56,7 +56,9 @@ class LibraryViewModel(
         _scraping.value = true
         try {
             _statusText.value = "开始刮削: 0%"
-            mediaRep.scrapeAllUnscraped()
+            mediaRep.scrapeAllUnscraped(updateProgress = { v ->
+                _statusText.value = "刮削中: ${v}%"
+            })
             _statusText.value = "刮削完成: 100%"
         } finally {
             _scraping.value = false
