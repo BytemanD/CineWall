@@ -1,5 +1,6 @@
 package com.cinewall.app.ui.screen
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.cinewall.app.model.MediaItem
+import com.cinewall.app.model.TvSeason
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.scanner.TvShowMatcher
@@ -76,22 +78,11 @@ fun DetailScreen(
     var selectedSeason by remember { mutableStateOf<Int?>(null) }
     var status by remember { mutableStateOf("") }
     val all by repository.getAllMedia().collectAsState(initial = emptyList())
-    // TMDb 返回的每季总集数：seasonNumber -> episodeCount
-    var tmdbSeasonCounts by remember { mutableStateOf(emptyMap<Int, Int>()) }
+    // 从本地数据库获取每季总集数：seasonNumber -> episodeCount
+    val dbSeasonsState = repository.getTvSeasons(mediaId).collectAsState(initial = emptyList())
 
     LaunchedEffect(mediaId) {
         item = repository.getItemById(mediaId)
-    }
-
-    // 详情页打开时，如果已刮削（有 TMDb ID），去接口查每季总集数
-    LaunchedEffect(item) {
-        val tmdbId = item?.externalId ?: 0
-        if (tmdbId > 0) {
-            scope.launch {
-                val counts = repository.getTmdbSeasonCounts(tmdbId)
-                tmdbSeasonCounts = counts
-            }
-        }
     }
 
     val data = item
@@ -110,9 +101,11 @@ fun DetailScreen(
         }.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber }))
     } else emptyList()
 
-    val seasons = episodes.map { it.seasonNumber }.distinct().sorted()
-    val activeSeason = selectedSeason ?: seasons.firstOrNull()
+    val seasonNumbers = episodes.map { it.seasonNumber }.distinct().sorted()
+    val activeSeason = selectedSeason ?: seasonNumbers.firstOrNull()
     val visibleEpisodes = if (activeSeason == null) episodes else episodes.filter { it.seasonNumber == activeSeason }
+    // 从数据库获取的每季集数：seasonNumber -> episodeCount
+    val seasonCountMap = dbSeasonsState.value.associateBy({ s: TvSeason -> s.session }, { s: TvSeason -> s.episode })
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -139,9 +132,9 @@ fun DetailScreen(
 //                    }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        seasons.forEach { season ->
+                        seasonNumbers.forEach { season ->
                             val localCount = episodes.count { it.seasonNumber == season }
-                            val tmdbCount = tmdbSeasonCounts[season] ?: 0
+                            val tmdbCount = seasonCountMap[season] ?: 0
                             val label = if (season > 0) {
                                 "第 $season 季"
                             } else {
@@ -154,7 +147,9 @@ fun DetailScreen(
                                     modifier = Modifier.tvTouchClick(selectSeason)
                                 ) { Text(label)
                                     Spacer(Modifier.width(4.dp))
-                                    StaticChip("$localCount/$tmdbCount", rounded = true)
+                                    if (tmdbCount > 0){
+                                        StaticChip("$localCount/$tmdbCount", rounded = true)
+                                    }
                                 }
                             } else {
                                 OutlinedButton(

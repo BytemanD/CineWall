@@ -6,11 +6,13 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.cinewall.app.model.MediaItem
+import com.cinewall.app.model.TvSeason
 
-@Database(entities = [MediaItem::class], version = 1, exportSchema = false)
+@Database(entities = [MediaItem::class, TvSeason::class], version = 2, exportSchema = false)
 @TypeConverters(DateConverter::class, MediaTypeConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaDao(): MediaDao
+    abstract fun mediaSeasonDao(): TvSeasonDao
 
     companion object {
         @Volatile

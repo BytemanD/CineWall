@@ -7,6 +7,7 @@ import com.cinewall.app.model.MediaType
 import com.cinewall.app.model.PlaybackSettings
 import com.cinewall.app.model.ScanResult
 import kotlinx.coroutines.flow.Flow
+import com.cinewall.app.model.TvSeason
 
 /** 媒体仓库接口 */
 interface MediaRepository {
@@ -67,6 +68,8 @@ interface MediaRepository {
     suspend fun scrapeAllUnscraped(): Int
     /** 刮削全部条目；force=true 时会覆盖已有刮削结果（用于修正确认刮错的数据） */
     suspend fun scrapeAll(force: Boolean = false): Int
+    /** 从本地数据库获取该媒体项的每季集数信息：seasonNumber -> episodeCount */
+    fun getTvSeasons(mediaId: String): Flow<List<TvSeason>>
     /** 从 TMDb 获取该剧集每季总集数：seasonNumber -> episodeCount */
     suspend fun getTmdbSeasonCounts(tmdbId: Int): Map<Int, Int>
 

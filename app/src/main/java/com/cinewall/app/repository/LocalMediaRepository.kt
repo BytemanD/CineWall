@@ -8,6 +8,7 @@ import com.cinewall.app.BuildConfig
 import com.cinewall.app.db.AppDatabase
 import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.model.MediaItem
+import com.cinewall.app.model.TvSeason
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.model.PlaybackSettings
 import com.cinewall.app.model.ScanResult
@@ -46,6 +47,7 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
     }
     private val scanner = MediaScanner(context)
+    private val mediaSeasonDao = db.mediaSeasonDao()
 
     override fun getMediaByType(type: MediaType): Flow<List<MediaItem>> =
         db.mediaDao().getByType(type.name)
@@ -264,6 +266,21 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
             else
                 GlobalSnackBar.show("未找到匹配数据")
             db.mediaDao().insert(listOf(scraped))
+            // 保存每季集数信息到 media_seasons 表
+            if (scraped.mediaType == MediaType.TV_SHOW && scraped.externalId > 0) {
+                val seasonCounts = getTmdbSeasonCounts(scraped.externalId)
+                if (seasonCounts.isNotEmpty()) {
+                    mediaSeasonDao.deleteByMediaId(scraped.id)
+                    mediaSeasonDao.insert(seasonCounts.map { (seasonNum, epCount) ->
+                        TvSeason(
+                            id = java.util.UUID.randomUUID().toString(),
+                            mediaId = scraped.id,
+                            session = seasonNum,
+                            episode = epCount,
+                        )
+                    })
+                }
+            }
             scraped
         }
     }
@@ -287,6 +304,23 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
                 Log.d("CineWallScrape", "  scraped result: id=${it.id} scraped=${it.scraped} source=${it.source} title=${it.title}")
             }
             db.mediaDao().insert(scraped)
+            // 保存每季集数信息
+            scraped.forEach { item ->
+                if (item.mediaType == MediaType.TV_SHOW && item.externalId > 0) {
+                    val seasonCounts = getTmdbSeasonCounts(item.externalId)
+                    if (seasonCounts.isNotEmpty()) {
+                        mediaSeasonDao.deleteByMediaId(item.id)
+                        mediaSeasonDao.insert(seasonCounts.map { (seasonNum, epCount) ->
+                            TvSeason(
+                                id = java.util.UUID.randomUUID().toString(),
+                                mediaId = item.id,
+                                session = seasonNum,
+                                episode = epCount,
+                            )
+                        })
+                    }
+                }
+            }
             scraped.size
         }
         _scraping = false
@@ -313,8 +347,29 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
                 Log.d("CineWallScrape", "  scraped result: id=${it.id} scraped=${it.scraped} source=${it.source} title=${it.title}")
             }
             db.mediaDao().insert(scraped)
+            // 保存每季集数信息
+            scraped.forEach { item ->
+                if (item.mediaType == MediaType.TV_SHOW && item.externalId > 0) {
+                    val seasonCounts = getTmdbSeasonCounts(item.externalId)
+                    if (seasonCounts.isNotEmpty()) {
+                        mediaSeasonDao.deleteByMediaId(item.id)
+                        mediaSeasonDao.insert(seasonCounts.map { (seasonNum, epCount) ->
+                            TvSeason(
+                                id = java.util.UUID.randomUUID().toString(),
+                                mediaId = item.id,
+                                session = seasonNum,
+                                episode = epCount,
+                            )
+                        })
+                    }
+                }
+            }
             scraped.size
         }
+    }
+
+    override fun getTvSeasons(mediaId: String): Flow<List<TvSeason>> {
+        return mediaSeasonDao.getByMediaId(mediaId)
     }
 
     override suspend fun getTmdbSeasonCounts(tmdbId: Int): Map<Int, Int> {

@@ -113,7 +113,7 @@ fun LibraryScreen(
                 )
             }
             ChipGroup(SORTS, onChanged = { v -> sort = v }, label = "排序:")
-            Spacer(Modifier.height(2.dp))
+//            Spacer(Modifier.height(16.dp))
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyLibraryState(
@@ -128,13 +128,10 @@ fun LibraryScreen(
                 }
             } else {
                 LazyVerticalGrid(
+                    modifier = Modifier.fillMaxSize(),
                     columns = GridCells.Adaptive(minSize = 148.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        //                            .weight(1f)
-                        .padding(horizontal = 30.dp),
-                    contentPadding = PaddingValues(bottom = 56.dp, top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 56.dp, top = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     items(items, key = { it.id }) { item ->

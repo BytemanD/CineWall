@@ -1,6 +1,7 @@
 package com.cinewall.app.model
 
 import androidx.room.Entity
+import androidx.room.Ignore
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverters
 import com.cinewall.app.db.DateConverter
@@ -90,3 +91,4 @@ data class MediaItem(
             if (isEmpty() && subtitle.isNotBlank()) append(subtitle)
         }
 }
+

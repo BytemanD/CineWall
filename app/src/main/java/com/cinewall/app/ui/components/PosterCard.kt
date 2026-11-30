@@ -1,5 +1,6 @@
 package com.cinewall.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -24,8 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Glow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
@@ -49,8 +52,21 @@ fun TvPosterCard(
     Column(modifier = modifier.width(width), horizontalAlignment = Alignment.Start) {
         Card(
             onClick = onClick,
+
             modifier = Modifier.width(width).height(posterHeight).tvTouchClick(onClick),
-            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp))
+//            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp)),
+            border = CardDefaults.border(
+                border = Border(
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.border)
+                )
+            ),
+            scale = CardDefaults.scale(focusedScale = 1.02f),
+            glow = CardDefaults.glow(
+                focusedGlow = Glow(
+                    elevationColor = MaterialTheme.colorScheme.primary,
+                    elevation = 24.dp
+                ),
+            )
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(

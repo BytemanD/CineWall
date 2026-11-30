@@ -2,14 +2,17 @@ package com.cinewall.app.scraper
 
 import android.util.Log
 import com.cinewall.app.model.MediaItem
+import com.cinewall.app.model.TvSeason
 import com.cinewall.app.model.MediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 const val TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
@@ -23,6 +26,17 @@ const val TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
  *
  * 两个官方域名互为镜像，网络失败 / 5xx 时自动切换。
  */
+
+class FixedIpDns(
+    private val hostMap: Map<String, List<InetAddress>>
+) : Dns {
+    override fun lookup(hostname: String): List<InetAddress> {
+        // 命中映射表就直接返回指定 IP
+        hostMap[hostname]?.let { return it }
+        // 其他域名走系统默认 DNS
+        return Dns.SYSTEM.lookup(hostname)
+    }
+}
 class TmdbScraper(
     private val apiKey: String,
     private val language: String = "zh-CN"
@@ -30,10 +44,15 @@ class TmdbScraper(
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(18, TimeUnit.SECONDS)
+        .dns(
+            FixedIpDns(mapOf(
+                "api.themoviedb.org" to listOf(InetAddress.getByName("18.238.238.127"))
+            ))
+        )
         .build()
 
     private val bearer = apiKey.startsWith("eyJ")
-    private val hosts = listOf("api.tmdb.org", "api.themoviedb.org")
+    private val hosts = listOf("api.themoviedb.org", "api.tmdb.org", "18.238.238.127")
 
     override val isAvailable: Boolean = apiKey.isNotBlank()
 
@@ -141,6 +160,15 @@ class TmdbScraper(
                 // 单集详情失败不影响整部剧的信息
             }
         }
+        // 保存每季集数信息到 media_seasons 表（由 Repository 层在 insert 后持久化）
+        val mediaSeasons = parseSeasonEpisodeCounts(detail).map { x ->
+            TvSeason(
+                id = java.util.UUID.randomUUID().toString(),
+                mediaId = item.id,
+                session = x.key,
+                episode = x.value,
+            )
+        }
         return item.copy(
             title = nonEmpty(detail.optString("name")) ?: item.displayTitle,
             overview = if (epOverview.isNotBlank()) epOverview else detail.optString("overview", ""),
@@ -155,7 +183,8 @@ class TmdbScraper(
             durationMs = epDurationMs,
             scraped = true,
             externalId = showId,
-            source = "tmdb"
+            source = "tmdb",
+            // seasons 由 Repository 层在 scrapeItem/scrapeAll 中持久化到 media_seasons 表
         )
     }
 
@@ -236,6 +265,7 @@ class TmdbScraper(
             Log.d("TmdbScraper", "TMDB API request: GET ${url.toString()} params=$params language=$language")
             val request = Request.Builder().url(url)
                 .header("Accept", "application/json")
+                .header("Host", "api.themoviedb.org")
                 .apply { if (bearer) header("Authorization", "Bearer $apiKey") }
                 .build()
             try {
@@ -249,6 +279,8 @@ class TmdbScraper(
                 }
             } catch (e: Exception) {
                 lastError = e
+                Log.e("TMDB", "request failed: ${e.message}")
+                Log.e("TMDB", "exception stack: ${Log.getStackTraceString(e)}")
                 // 401/404 等业务错误无需换域名
                 if (e.message?.contains("API Key 无效") == true) throw e
             }
@@ -257,8 +289,8 @@ class TmdbScraper(
     }
 
     /** 从 TMDb 接口获取每季总集数：seasonNumber -> episodeCount */
-    suspend fun getSeasonEpisodeCounts(tvId: Int): Map<Int, Int> {
-        val detail = fetchJson("/tv/$tvId", emptyMap(), language)
+
+    private fun parseSeasonEpisodeCounts(detail: JSONObject): Map<Int, Int> {
         val seasons = detail.optJSONArray("seasons") ?: return emptyMap()
         return (0 until seasons.length()).mapNotNull { i ->
             val s = seasons.optJSONObject(i) ?: return@mapNotNull null
@@ -266,6 +298,10 @@ class TmdbScraper(
             val epCount = s.optInt("episode_count", 0)
             if (seasonNum > 0) seasonNum to epCount else null
         }.toMap()
+    }
+    suspend fun getSeasonEpisodeCounts(tvId: Int): Map<Int, Int> {
+        val detail = fetchJson("/tv/$tvId", emptyMap(), language)
+        return parseSeasonEpisodeCounts(detail)
     }
 
     private fun yearParam(year: Int, key: String) =
