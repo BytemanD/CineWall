@@ -26,6 +26,9 @@ interface MediaRepository {
     /** 按 ID 获取单个媒体项 */
     suspend fun getItemById(id: String): MediaItem?
 
+    /** 清空媒体数据（不动已保存的扫描文件夹） */
+    suspend fun clearMedia()
+
     /** 保存选中的媒体文件夹 Uri 列表（字符串） */
     fun saveScanFolders(uris: List<String>)
     /** 读取已保存的媒体文件夹 Uri */

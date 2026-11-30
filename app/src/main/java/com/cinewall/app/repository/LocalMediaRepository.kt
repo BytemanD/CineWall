@@ -59,6 +59,12 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
 
     override suspend fun getItemById(id: String): MediaItem? = db.mediaDao().getById(id)
 
+    override suspend fun clearMedia(): Unit = withContext(Dispatchers.IO) {
+        mediaSeasonDao.deleteAll()
+        db.mediaDao().deleteAll()
+        Log.i("CineWallMedia", "clearMedia: media_items and media_seasons cleared (folders untouched)")
+    }
+
     override fun saveScanFolders(uris: List<String>) {
         prefs.edit().putStringSet(KEY_SCAN_FOLDERS, uris.toMutableSet()).apply()
     }

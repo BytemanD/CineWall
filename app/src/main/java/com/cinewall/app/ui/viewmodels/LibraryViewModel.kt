@@ -65,4 +65,10 @@ class LibraryViewModel(
             cleanStatus()
         }
     }
+
+    suspend fun clearMedia() {
+        mediaRep.clearMedia()
+        _statusText.value = "已清空媒体"
+        cleanStatus()
+    }
 }

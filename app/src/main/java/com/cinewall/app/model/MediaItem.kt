@@ -78,17 +78,24 @@ data class MediaItem(
 
     /** 便捷副标题 */
     val displaySubtitle: String
-        get() = buildString {
-            if (year > 0) append(year.toString())
-            if (mediaType == MediaType.TV_SHOW && seasonNumber > 0) {
-                if (isNotEmpty()) append(" · ")
-                append("S${String.format("%02d", seasonNumber)}")
-            }
-            if (mediaType == MediaType.TV_SHOW && episodeNumber > 0) {
-                if (isNotEmpty()) append(" · ")
-                append("E${String.format("%02d", episodeNumber)}")
-            }
-            if (isEmpty() && subtitle.isNotBlank()) append(subtitle)
+    get() = buildString {
+        if (year > 0) append(year.toString())
+        if (mediaType == MediaType.TV_SHOW && seasonNumber > 0) {
+            if (isNotEmpty()) append(" · ")
+            append("S${String.format("%02d", seasonNumber)}")
         }
+        if (mediaType == MediaType.TV_SHOW && episodeNumber > 0) {
+            if (isNotEmpty()) append(" · ")
+            append("E${String.format("%02d", episodeNumber)}")
+        }
+        if (isEmpty() && subtitle.isNotBlank()) append(subtitle)
+    }
+    fun sourceName(): String {
+        return when (source) {
+            "douban" -> "豆瓣"
+            "tmdb" -> "TMDB"
+            else -> source
+        }
+    }
 }
 

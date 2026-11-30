@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Card
+import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
@@ -57,6 +58,7 @@ import com.cinewall.app.ui.components.LabelText
 import com.cinewall.app.ui.components.PrimaryTvButton
 import com.cinewall.app.ui.components.SecondaryTvButton
 import com.cinewall.app.ui.components.StaticChip
+import com.cinewall.app.ui.components.Tag
 import com.cinewall.app.ui.components.TextSize
 import com.cinewall.app.ui.components.TitleText
 import com.cinewall.app.ui.components.TvCard
@@ -263,7 +265,10 @@ private fun DetailHero(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth(0.78f)
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(4.dp))
+                Tag("来源", item.sourceName(), color = MaterialTheme.colorScheme.secondary)
+
+                Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PrimaryTvButton(label = "▶  播放", onClick = onPlay)
                     SecondaryTvButton(label = "重新刮削", onClick = onScrape)

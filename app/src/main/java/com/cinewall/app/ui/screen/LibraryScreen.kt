@@ -111,6 +111,11 @@ fun LibraryScreen(
                     label = "刮削",
                     enabled =!viewModel.scraping.collectAsState().value
                 )
+                DefaultBtn(
+                    { scope.launch { viewModel.clearMedia() } },
+                    label = "清空媒体",
+                    enabled = !viewModel.scanning.collectAsState().value && !viewModel.scraping.collectAsState().value
+                )
             }
             ChipGroup(SORTS, onChanged = { v -> sort = v }, label = "排序:")
 //            Spacer(Modifier.height(16.dp))

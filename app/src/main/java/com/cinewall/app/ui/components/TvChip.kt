@@ -1,8 +1,10 @@
 package com.cinewall.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.tv.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -69,6 +71,7 @@ fun StaticChip(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     rounded: Boolean = false,
+    size: TextSize = TextSize.Medium,
 ) {
     Surface(
         modifier = modifier,
@@ -78,16 +81,14 @@ fun StaticChip(
         },
     ) {
         Row(
-            modifier = Modifier
-                .padding(horizontal = 10.dp, vertical = 4.dp), // TV 端内边距要足够，保证文字不贴边
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingIcon != null) {
                 Icon(imageVector = leadingIcon, contentDescription = null)
                 Spacer(modifier = Modifier.width(4.dp))
             }
-            LabelText(text)
+            LabelText(text, size = size)
         }
     }
 }
-

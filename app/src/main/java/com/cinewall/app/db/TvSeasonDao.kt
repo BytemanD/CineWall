@@ -24,4 +24,7 @@ interface TvSeasonDao {
 
     @Query("DELETE FROM media_seasons WHERE mediaId = :id")
     suspend fun deleteByMediaId(id: String): Int
+
+    @Query("DELETE FROM media_seasons")
+    suspend fun deleteAll()
 }
