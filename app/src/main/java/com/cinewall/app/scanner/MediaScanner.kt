@@ -8,7 +8,6 @@ import androidx.documentfile.provider.DocumentFile
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import java.io.File
-import java.util.*
 
 /** 本地视频扫描器：递归遍历目录，识别电影/剧集，构建 MediaItem */
 class MediaScanner(private val context: Context) {

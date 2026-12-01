@@ -32,6 +32,7 @@ class PlayerActivity : ComponentActivity() {
                 PlayerScreen(
                     mediaId = mediaId,
                     repository = AppModule.repository,
+                    configRepository = configRepository,
                     onNavigateBack = { finish() },
                     onBrightnessChanged = { value ->
                         window.attributes = window.attributes.apply {

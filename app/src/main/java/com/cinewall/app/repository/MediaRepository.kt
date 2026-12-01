@@ -1,7 +1,5 @@
 package com.cinewall.app.repository
 
-import android.content.Context
-import android.net.Uri
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.model.PlaybackSettings

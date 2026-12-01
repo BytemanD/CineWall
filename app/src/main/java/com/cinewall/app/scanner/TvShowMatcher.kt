@@ -30,8 +30,8 @@ object TvShowMatcher {
         for (pattern in PATTERNS) {
             val matcher = pattern.matcher(name)
             if (matcher.find()) {
-                val season = if (matcher.groupCount() >= 1) matcher.group(1).toIntOrNull() ?: 0 else 0
-                val episode = if (matcher.groupCount() >= 2) matcher.group(2).toIntOrNull() ?: 0 else 0
+                val season = if (matcher.groupCount() >= 1) matcher.group(1)?.toIntOrNull() ?: 0 else 0
+                val episode = if (matcher.groupCount() >= 2) matcher.group(2)?.toIntOrNull() ?: 0 else 0
                 return MatchResult(true, season, episode)
             }
         }

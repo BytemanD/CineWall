@@ -7,7 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
-import android.view.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -32,7 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.WbSunny
@@ -41,13 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -63,7 +60,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -73,24 +69,20 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Switch
-import androidx.tv.material3.Tab
-import androidx.tv.material3.TabDefaults
-import androidx.tv.material3.TabRow
-import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
 import com.cinewall.app.model.LONG_PRESS_SPEED_OPTIONS
 import com.cinewall.app.model.PlaybackSettings
-import com.cinewall.app.ui.components.DefaultBtn
+import com.cinewall.app.ui.components.SelectableRow
 import com.cinewall.app.ui.components.tvTouchClick
 import com.cinewall.app.ui.theme.onColor
+import com.cinewall.app.ui.viewmodels.PlayerViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.runtime.collectAsState
 
 /** 播放器里统一使用的倍速档位和画面比例档位。 */
-val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
-val SCALE_MODES = ScaleMode.entries
+//val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
 
 /** 剧集选择器中的一集。 */
 data class EpisodeOption(val id: String, val label: String, val current: Boolean)
@@ -120,22 +112,25 @@ fun PlayerKeyHandler(
     val currentMenu by rememberUpdatedState(onMenu)
 
     Box(
-        modifier = modifier.fillMaxSize().focusable().onPreviewKeyEvent { event ->
-            Log.i("APP", "onKeyEvent: ${event.nativeKeyEvent}")
-            if (!enabled || event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
-            val keyCode = event.key.nativeKeyCode
-            // 菜单键无论面板是否打开都要响应：打开 / 关闭面板。
-            if (menuEnabled && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO)) {
-                currentMenu()
-                return@onPreviewKeyEvent true
+        modifier = modifier
+            .fillMaxSize()
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                Log.i("APP", "onKeyEvent: ${event.nativeKeyEvent}")
+                if (!enabled || event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
+                val keyCode = event.key.nativeKeyCode
+                // 菜单键无论面板是否打开都要响应：打开 / 关闭面板。
+                if (menuEnabled && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_INFO)) {
+                    currentMenu()
+                    return@onPreviewKeyEvent true
+                }
+                // 控制条显示时，方向键交给控制条按钮内部导航，不拦截。
+                if (controlsVisible) {
+                    return@onPreviewKeyEvent false
+                }
+                // 控制条不显示时，非菜单按键不再消费，交给根层 onPreviewKeyEvent 处理播放控制。
+                false
             }
-            // 控制条显示时，方向键交给控制条按钮内部导航，不拦截。
-            if (controlsVisible) {
-                return@onPreviewKeyEvent false
-            }
-            // 控制条不显示时，非菜单按键不再消费，交给根层 onPreviewKeyEvent 处理播放控制。
-            false
-        }
     )
 }
 
@@ -173,7 +168,8 @@ fun PlayerGestures(
     // 手势层只覆盖中间视频区域，顶部标题和底部控制条完全不被遮挡，
     // 这样按钮、进度条既能触摸也能用遥控器聚焦。
     Box(
-        modifier.fillMaxSize()
+        modifier
+            .fillMaxSize()
             .padding(top = 120.dp, bottom = 240.dp)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
@@ -184,85 +180,86 @@ fun PlayerGestures(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val pointerId = down.id
-            val start = down.position
-            var last = start
-            // 0=未决定 1=忽略(长按) 2=横向拖动(seek) 3=左侧亮度 4=右侧音量
-            var mode = 0
-            var longPressTriggered = false
-            var seekAccum = 0f
-            val leftEdge = size.width * 0.32f
-            val rightEdge = size.width * 0.68f
-            val totalMs = currentSeekRange.takeIf { it > 0 } ?: 60_000L
+                    val start = down.position
+                    var last = start
+                    // 0=未决定 1=忽略(长按) 2=横向拖动(seek) 3=左侧亮度 4=右侧音量
+                    var mode = 0
+                    var longPressTriggered = false
+                    var seekAccum = 0f
+                    val leftEdge = size.width * 0.32f
+                    val rightEdge = size.width * 0.68f
+                    val totalMs = currentSeekRange.takeIf { it > 0 } ?: 60_000L
 
-            // 按住不动 500ms 触发临时倍速；一旦拖动就取消。
-            // awaitEachGesture 是受限协程作用域，不能用 launch，因此用 Handler。
-            val longPressRunnable = Runnable {
-                if (mode == 0) {
-                    longPressTriggered = true
-                    mode = 1
-                    currentLongPressStart()
-                }
-            }
-            longPressHandler.postDelayed(longPressRunnable, 500L)
-
-            try {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                    val pos = change.position
-                    val dxTotal = pos.x - start.x
-                    val dyTotal = pos.y - start.y
-
-                    if (mode == 0 && (abs(dxTotal) > slop || abs(dyTotal) > slop)) {
-                        longPressHandler.removeCallbacks(longPressRunnable)
-                        mode = when {
-                            abs(dxTotal) >= abs(dyTotal) -> 2
-                            start.x < leftEdge -> 3
-                            start.x > rightEdge -> 4
-                            else -> 1
+                    // 按住不动 500ms 触发临时倍速；一旦拖动就取消。
+                    // awaitEachGesture 是受限协程作用域，不能用 launch，因此用 Handler。
+                    val longPressRunnable = Runnable {
+                        if (mode == 0) {
+                            longPressTriggered = true
+                            mode = 1
+                            currentLongPressStart()
                         }
-                        if (mode == 2) currentSeekStart()
                     }
+                    longPressHandler.postDelayed(longPressRunnable, 500L)
 
-                    when (mode) {
-                        2 -> {
-                            seekAccum += pos.x - last.x
-                            currentSeekPreview((seekAccum / size.width * totalMs).toLong())
-                        }
-                        3 -> currentBrightness(-(pos.y - last.y) / size.height * 1.6f)
-                        4 -> currentVolume(-(pos.y - last.y) / size.height * 1.6f)
-                    }
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                            val pos = change.position
+                            val dxTotal = pos.x - start.x
+                            val dyTotal = pos.y - start.y
 
-                    last = pos
-                    change.consume()
+                            if (mode == 0 && (abs(dxTotal) > slop || abs(dyTotal) > slop)) {
+                                longPressHandler.removeCallbacks(longPressRunnable)
+                                mode = when {
+                                    abs(dxTotal) >= abs(dyTotal) -> 2
+                                    start.x < leftEdge -> 3
+                                    start.x > rightEdge -> 4
+                                    else -> 1
+                                }
+                                if (mode == 2) currentSeekStart()
+                            }
 
-                    if (!change.pressed) {
-                        longPressHandler.removeCallbacks(longPressRunnable)
-                        if (mode == 2) currentSeekEnd()
-                        if (longPressTriggered) {
-                            currentLongPressEnd()
-                            break
-                        }
-                        val moved = abs(dxTotal) > slop || abs(dyTotal) > slop
-                        if (!moved) {
-                            val now = System.currentTimeMillis()
-                            if (now - lastTapTime < 260L && (pos - lastTapPos).getDistance() < 80f) {
-                                currentDoubleTap(pos.x / size.width)
-                                lastTapTime = 0L
-                            } else {
-                                lastTapTime = now
-                                lastTapPos = pos
-                                currentTap()
+                            when (mode) {
+                                2 -> {
+                                    seekAccum += pos.x - last.x
+                                    currentSeekPreview((seekAccum / size.width * totalMs).toLong())
+                                }
+
+                                3 -> currentBrightness(-(pos.y - last.y) / size.height * 1.6f)
+                                4 -> currentVolume(-(pos.y - last.y) / size.height * 1.6f)
+                            }
+
+                            last = pos
+                            change.consume()
+
+                            if (!change.pressed) {
+                                longPressHandler.removeCallbacks(longPressRunnable)
+                                if (mode == 2) currentSeekEnd()
+                                if (longPressTriggered) {
+                                    currentLongPressEnd()
+                                    break
+                                }
+                                val moved = abs(dxTotal) > slop || abs(dyTotal) > slop
+                                if (!moved) {
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastTapTime < 260L && (pos - lastTapPos).getDistance() < 80f) {
+                                        currentDoubleTap(pos.x / size.width)
+                                        lastTapTime = 0L
+                                    } else {
+                                        lastTapTime = now
+                                        lastTapPos = pos
+                                        currentTap()
+                                    }
+                                }
+                                break
                             }
                         }
-                        break
+                    } finally {
+                        longPressHandler.removeCallbacks(longPressRunnable)
                     }
                 }
-            } finally {
-                longPressHandler.removeCallbacks(longPressRunnable)
-            }
-        }
-    })
+            })
 }
 
 /** 亮度 / 音量调节类型。 */
@@ -282,7 +279,8 @@ fun AdjustmentHud(info: AdjustmentInfo?, modifier: Modifier = Modifier) {
     }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier.clip(RoundedCornerShape(24.dp))
+            modifier = Modifier
+                .clip(RoundedCornerShape(24.dp))
                 .background(Color.Black.copy(alpha = 0.62f))
                 .padding(horizontal = 24.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,11 +288,15 @@ fun AdjustmentHud(info: AdjustmentInfo?, modifier: Modifier = Modifier) {
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = Color.White)
             Box(
-                Modifier.width(120.dp).height(6.dp).clip(RoundedCornerShape(3.dp))
+                Modifier
+                    .width(120.dp)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
                     .background(Color.White.copy(alpha = 0.25f))
             ) {
                 Box(
-                    Modifier.fillMaxHeight()
+                    Modifier
+                        .fillMaxHeight()
                         .fillMaxWidth(info.level.coerceIn(0f, 1f))
                         .clip(RoundedCornerShape(3.dp))
                         .background(Color.White)
@@ -387,7 +389,8 @@ fun SeekHud(text: String, modifier: Modifier = Modifier) {
     if (text.isBlank()) return
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Box(
-            Modifier.padding(top = 100.dp)
+            Modifier
+                .padding(top = 100.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Color.Black.copy(alpha = 0.78f))
                 .padding(horizontal = 28.dp, vertical = 14.dp)
@@ -406,22 +409,22 @@ fun PlayerControls(
     duration: Long,
     isPlaying: Boolean,
     speed: Float,
-    scaleMode: ScaleMode,
+//    scaleMode: ScaleMode,
     brightness: Float,
     volume: Float,
-    visible: Boolean,
     toast: String,
     onBack: () -> Unit,
     onTogglePlay: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onOpenPanel: () -> Unit,
-    onCycleSpeed: () -> Unit,
-    onCycleScale: () -> Unit,
+//    onCycleSpeed: () -> Unit,
+//    onCycleScale: () -> Unit,
     episodes: List<EpisodeOption>,
     onOpenEpisodes: () -> Unit,
     onSeekFraction: (Float) -> Unit,
     onKeySeek: (Long) -> Unit,
+    viewModel: PlayerViewModel,
     modifier: Modifier = Modifier
 ) {
 
@@ -434,7 +437,8 @@ fun PlayerControls(
         Log.i("KEY", "controls requestFocus 已调用")
     }
 
-    Box(modifier.fillMaxSize()
+    Box(modifier
+        .fillMaxSize()
 //        .focusRequester(rootFocus)
 //        .focusable()
         .onFocusChanged {
@@ -442,16 +446,28 @@ fun PlayerControls(
         }) {
         // 顶部渐变遮罩
         Box(
-            Modifier.fillMaxWidth().height(120.dp).align(Alignment.TopCenter).background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.78f), Color.Transparent))
-            )
+            Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.78f),
+                            Color.Transparent
+                        )
+                    )
+                )
         )
         Row(
-            modifier = Modifier.align(Alignment.TopStart).fillMaxWidth().padding(28.dp),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(28.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            GlassIconButton(Icons.Filled.ArrowBack, "返回", onBack)
+            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "返回", onBack)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
@@ -476,12 +492,23 @@ fun PlayerControls(
 
         // 底部渐变遮罩 + 进度条 + 快捷按钮
         Box(
-            Modifier.fillMaxWidth().height(200.dp).align(Alignment.BottomCenter).background(
-                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))
-            )
+            Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.85f)
+                        )
+                    )
+                )
         )
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
                 .padding(horizontal = 28.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -503,7 +530,9 @@ fun PlayerControls(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().focusGroup(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusGroup(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -519,14 +548,15 @@ fun PlayerControls(
                 }
                 Spacer(Modifier.weight(1f))
                 // 透明快捷按钮放在同一行右侧：同一个按钮循环切换倍速 / 画面比例。
-                TransparentQuickButton("${speed}x", onCycleSpeed)
-                TransparentQuickButton("${scaleMode.label}", onCycleScale)
+                TransparentQuickButton("${viewModel.playerSpeed.collectAsState().value}x") { viewModel.cycleSpeed() }
+                TransparentQuickButton(viewModel.playerScale.collectAsState().value.label) { viewModel.cycleScale() }
             }
         }
 
         if (toast.isNotBlank()) {
             Box(
-                modifier = Modifier.align(Alignment.Center)
+                modifier = Modifier
+                    .align(Alignment.Center)
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color.Black.copy(alpha = 0.7f))
                     .padding(horizontal = 28.dp, vertical = 14.dp)
@@ -546,11 +576,15 @@ fun EpisodePickerDialog(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.55f)),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.heightIn(max = 620.dp).width(720.dp)
+            modifier = Modifier
+                .heightIn(max = 620.dp)
+                .width(720.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.Black.copy(alpha = 0.82f))
                 .padding(20.dp),
@@ -569,7 +603,9 @@ fun EpisodePickerDialog(
                 GlassButton("关闭", onDismiss)
             }
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 episodes.forEach { episode ->
@@ -596,7 +632,9 @@ private fun SeekBar(
 ) {
     val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     Box(
-        modifier = modifier.height(13.dp).clip(RoundedCornerShape(7.dp))
+        modifier = modifier
+            .height(13.dp)
+            .clip(RoundedCornerShape(7.dp))
             .background(Color.White.copy(alpha = 0.24f))
             .focusable()
             .onKeyEvent { event ->
@@ -605,15 +643,24 @@ private fun SeekBar(
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
                         onKeySeek(-5000L); true
                     }
+
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
                         onKeySeek(5000L); true
                     }
+
                     else -> false
                 }
             }
             .pointerInput(duration) {
                 detectDragGestures(
-                    onDragStart = { onSeekFraction((it.x / size.width.toFloat()).coerceIn(0f, 1f)) },
+                    onDragStart = {
+                        onSeekFraction(
+                            (it.x / size.width.toFloat()).coerceIn(
+                                0f,
+                                1f
+                            )
+                        )
+                    },
                     onDrag = { change, _ ->
                         onSeekFraction((change.position.x / size.width.toFloat()).coerceIn(0f, 1f))
                     }
@@ -621,7 +668,9 @@ private fun SeekBar(
             }
     ) {
         Box(
-            Modifier.fillMaxWidth(fraction).fillMaxHeight()
+            Modifier
+                .fillMaxWidth(fraction)
+                .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.primary)
         )
     }
@@ -640,7 +689,7 @@ fun SettingsPanel(
     onInteract: () -> Unit,
     onSpeed: (Float) -> Unit,
     onSeekStep: (Int) -> Unit,
-    onScaleMode: (ScaleMode) -> Unit,
+//    onScaleMode: (ScaleMode) -> Unit,
     onTextTrack: (TrackOption) -> Unit,
     onAudioTrack: (TrackOption) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
@@ -651,16 +700,22 @@ fun SettingsPanel(
     onLongPressSpeed: (Float) -> Unit,
     onToggleShowCurrentTime: () -> Unit,
     onToggleShowProgressInfo: () -> Unit,
+    viewModel: PlayerViewModel,
     modifier: Modifier = Modifier
 ) {
     val tabTitles = listOf("播放", "画面声音", "字幕", "音轨")
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val rootFocus = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        rootFocus.requestFocus()
+        Log.i("SettingsPanel", "rootFocus requestFocus")
+    }
     Box(
-        modifier = modifier.fillMaxSize().background(
-            Color.Transparent
-        )
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
             .pointerInput(Unit) {
                 Log.i("PLAYER", "panel pointer")
                 detectTapGestures { offset ->
@@ -672,96 +727,57 @@ fun SettingsPanel(
             },
         contentAlignment = Alignment.CenterEnd
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .blur(16.dp)
-                .background(Color.Black.copy(alpha = 0.3f))
-        ){
-            Column() {
-
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-                DefaultBtn({}, "XXXXXXXXXXXXXXx")
-            }
-
-        }
-        Column(
-            Modifier.blur(20.dp).background(Color.Blue.copy(alpha = 0.5f)).width(800.dp).height(800.dp)
-        ) {
-            Text("xxxxxxxxxxxxx", modifier = Modifier.fillMaxWidth())
-        }
-//            Spacer(Modifier.weight(1f).height(100.dp).background(Color.Blue))
+        Box(Modifier.matchParentSize()){}
             Column(
-                modifier = Modifier.fillMaxHeight().width(460.dp).background(
-                    Color.Green
-                )
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(460.dp)
+                    .background(
+                        Color.Black.copy(alpha = 0.5f)
+                    )
 //                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                 ,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+//                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    modifier = Modifier.fillMaxWidth().height(36.dp),
+//                DefaultBtn(
+//                    {
+//                        GlobalSnackBar.show("xxxxxxx")
+//                    },
+//                    modifier = Modifier.fillMaxWidth().focusRequester(rootFocus).focusable(),
+//                    label = "Test"
+//                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black)
+                        .padding(top = 8.dp, bottom = 4.dp)
+                        .focusRequester(rootFocus)
+                        .focusable(),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    tabTitles.forEachIndexed { index, title ->
-                        var tabModifier = Modifier.tvTouchClick {
-                            onInteract()
-                            selectedTab = index
-                        }
-                        if (index == 0) {
-                            tabModifier = tabModifier.focusRequester(rootFocus)
-                            LaunchedEffect(Unit) {
-                                rootFocus.requestFocus()
-                            }
-                        }
-                        Tab(
-                            selected = index == selectedTab,
-                            onClick = {
-                                onInteract()
-                                selectedTab = index
-                            },
-                            onFocus = { onInteract() },
-                            // 面板是半透明黑背景，未选中 Tab 不能跟随亮色主题的深色 onSurface。
-//                        colors = TabDefaults.underlinedIndicatorTabColors(
-//                            contentColor = Color.White,
-//                            selectedContentColor = MaterialTheme.colorScheme.primary,
-//                            focusedContentColor = MaterialTheme.colorScheme.primary,
-//                            inactiveContentColor = Color.Red
-////                            contentColor = Color.White,
-////                            inactiveContentColor = Color.White.copy(alpha = 0.72f),
-////                            focusedContentColor = Color.White
-//                        ),
-                            modifier = tabModifier
-                        ) {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
-                        }
-                    }
+                    SelectableRow(
+                        tabTitles,
+                        { index -> selectedTab = index },
+                        selected = selectedTab,
+                        circle = false,
+                    )
+
                 }
-                HorizontalDivider(
-//                thickness = 2.dp,               // 控制粗细
-//                color = Color.Gray,             // 控制颜色
-//                modifier = Modifier.padding(horizontal = 16.dp) // 控制边距
-                )
+                HorizontalDivider()
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(8.dp).weight(1f).verticalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp)
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (selectedTab) {
                         0 -> {
                             SectionTitle("播放速度")
                             ChoiceGrid(
-                                PLAYBACK_SPEEDS.map { "${it}x" to { onSpeed(it) } },
-                                selectedIndex = PLAYBACK_SPEEDS.indexOf(settings.speed)
+                                viewModel.playerSpeeds.map { "${it}x" to { onSpeed(it) } },
+                                selectedIndex = viewModel.playerSpeeds.indexOf(settings.speed)
                             )
 
                             SectionTitle("长按临时倍速")
@@ -792,8 +808,8 @@ fun SettingsPanel(
                         1 -> {
                             SectionTitle("画面比例")
                             ChoiceGrid(
-                                SCALE_MODES.map { it.label to { onScaleMode(it) } },
-                                selectedIndex = SCALE_MODES.indexOf(ScaleMode.from(settings.scaleMode))
+                                viewModel.scaleModes.map { it.label to { viewModel.setScale(it) } },
+                                selectedIndex = viewModel.scaleModes.indexOf(viewModel.playerScale.collectAsState().value)
                             )
 
                             SectionTitle("亮度")
@@ -833,8 +849,6 @@ fun SettingsPanel(
                         }
                     }
                 }
-
-
         }
     }
 }
@@ -923,7 +937,9 @@ private fun TrackOptionList(
             val active = option.selected
             Button(
                 onClick = { onSelect(option) },
-                modifier = Modifier.fillMaxWidth().tvTouchClick { onSelect(option) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tvTouchClick { onSelect(option) },
                 shape = ButtonDefaults.shape(shape = RoundedCornerShape(12.dp)),
                 colors = ButtonDefaults.colors(
                     containerColor = if (active) primary else Color.Black.copy(alpha = 0.45f),

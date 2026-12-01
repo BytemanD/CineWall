@@ -34,7 +34,8 @@ class ConfigRepository(context: Context) {
         ConfigLoader.CONF.player.playbackAutoNext)
     val playbackRememberSpeed = context.settingsDataStore.boolPrefsOption("playback_rememberSpeed",
         ConfigLoader.CONF.player.playbackRememberSpeed)
-    val playbackSpeed = context.settingsDataStore.floatPrefsOption("playback_speed", 1.0f)
+    val playbackSpeed = context.settingsDataStore.floatPrefsOption("playback_speed",
+        ConfigLoader.CONF.player.playSpeed)
     val playbackLongPressSpeed = context.settingsDataStore.floatPrefsOption("playback_longPressSpeed", 2.0f)
     val playbackSeekStepSeconds = context.settingsDataStore.intPrefsOption("playback_seekStepSeconds", 10)
     val playbackScaleMode = context.settingsDataStore.stringPrefsOption("playback_scaleMode", "FIT")

@@ -1,6 +1,5 @@
 package com.cinewall.app.ui.screen
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,8 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
-import androidx.tv.material3.Card
-import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
@@ -49,18 +46,13 @@ import com.cinewall.app.model.TvSeason
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.scanner.TvShowMatcher
-import com.cinewall.app.ui.components.BodyText
-import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.Description
-import com.cinewall.app.ui.components.HeadlineText
 import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.LabelText
 import com.cinewall.app.ui.components.PrimaryTvButton
 import com.cinewall.app.ui.components.SecondaryTvButton
 import com.cinewall.app.ui.components.StaticChip
 import com.cinewall.app.ui.components.Tag
-import com.cinewall.app.ui.components.TextSize
-import com.cinewall.app.ui.components.TitleText
 import com.cinewall.app.ui.components.TvCard
 import com.cinewall.app.ui.components.tvTouchClick
 import com.cinewall.app.ui.theme.PosterPlaceholder

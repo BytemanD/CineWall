@@ -2,29 +2,21 @@ package com.cinewall.app.ui.player
 
 import android.content.Context
 import android.graphics.Color
-import com.google.android.exoplayer2.C
-import com.google.android.exoplayer2.ExoPlayer
-import com.google.android.exoplayer2.Format
-import com.google.android.exoplayer2.MediaItem
-import com.google.android.exoplayer2.PlaybackParameters
-import com.google.android.exoplayer2.Player
-import com.google.android.exoplayer2.Tracks
-import com.google.android.exoplayer2.source.TrackGroup
-import com.google.android.exoplayer2.trackselection.TrackSelectionOverride
-import com.google.android.exoplayer2.ui.AspectRatioFrameLayout
-import com.google.android.exoplayer2.ui.CaptionStyleCompat
-import com.google.android.exoplayer2.ui.PlayerView
-
-/** 画面缩放模式 */
-enum class ScaleMode(val label: String, val value: Int) {
-    FIT("适应画面", AspectRatioFrameLayout.RESIZE_MODE_FIT),
-    FILL("铺满屏幕", AspectRatioFrameLayout.RESIZE_MODE_FILL),
-    ZOOM("裁剪填充", AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
-
-    companion object {
-        fun from(value: String?): ScaleMode = entries.find { it.name == value } ?: FIT
-    }
-}
+import android.util.Log
+import androidx.annotation.OptIn
+import com.cinewall.app.ui.viewmodels.ScaleMode
+import androidx.media3.common.C
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.CaptionStyleCompat
+import androidx.media3.ui.PlayerView
 
 /** 一条可选轨道（字幕/音轨） */
 data class TrackOption(
@@ -39,6 +31,7 @@ data class TrackOption(
  * 播放器控制器：把 ExoPlayer 的命令封装成一组稳定的方法，
  * 供 Compose 覆盖层（手势 / 面板 / 快捷按钮）调用。
  */
+@OptIn(UnstableApi::class)
 class PlayerController(context: Context) {
 
     val player: ExoPlayer = ExoPlayer.Builder(context).build()
@@ -78,7 +71,8 @@ class PlayerController(context: Context) {
     fun prepare(mediaItem: MediaItem, speed: Float, mode: ScaleMode, startPositionMs: Long = 0L) {
         scaleMode = mode
         textTrackManuallySelected = false
-        playerView?.setResizeMode(mode.value)
+//        playerView?.setResizeMode(mode.value)
+        playerView?.resizeMode = mode.value
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
@@ -93,7 +87,7 @@ class PlayerController(context: Context) {
         playerView = view
         view.player = player
         view.useController = false // 使用自定义覆盖层
-        view.setResizeMode(scaleMode.value)
+        view.resizeMode = scaleMode.value
         // PlayerView 默认会把 CaptionStyleCompat.DEFAULT 套到字幕上，
         // 而这个默认样式的背景是黑色；这里改成透明背景 + 黑色描边，
         // 字幕既没有黑框，在亮/暗画面上也都看得清。
@@ -148,11 +142,13 @@ class PlayerController(context: Context) {
     fun setSpeed(speed: Float) {
         val value = speed.coerceIn(0.5f, 3.0f)
         player.playbackParameters = PlaybackParameters(value)
+        Log.i("Player", " ${player.hashCode()} set speed: ${value}")
     }
 
     fun setScaleMode(mode: ScaleMode) {
         scaleMode = mode
-        playerView?.setResizeMode(mode.value)
+        playerView?.resizeMode = mode.value
+        Log.i("Player", "set scale mode: ${mode.value}")
     }
 
     /** 列出指定类型（字幕/音轨）的可选项，第一项固定为“关闭/默认”。 */

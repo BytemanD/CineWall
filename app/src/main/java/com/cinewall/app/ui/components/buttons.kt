@@ -57,6 +57,7 @@ fun IconBtn(
 @Composable
 fun DefaultBtn(
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     label: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
@@ -69,7 +70,7 @@ fun DefaultBtn(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = Modifier.tvTouchClick(onClick).indication(
+        modifier = modifier.tvTouchClick(onClick).indication(
             interactionSource = interactionSource,
             ripple(bounded = true, color = Color.White),
         ),

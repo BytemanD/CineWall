@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +41,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -55,26 +55,36 @@ import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.scanner.TvShowMatcher
 import com.cinewall.app.ui.components.tvTouchClick
 import com.cinewall.app.utils.SubtitleFinder
-import com.google.android.exoplayer2.C
-import com.google.android.exoplayer2.MediaItem as ExoMediaItem
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem as ExoMediaItem
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import java.util.Date
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.cinewall.app.repository.ConfigRepository
+import com.cinewall.app.ui.viewmodels.PlayerViewModel
+import com.cinewall.app.ui.viewmodels.PlayerViewModelFactory
 import kotlinx.coroutines.launch
 
 @Composable
 fun PlayerScreen(
-    modifier: Modifier = Modifier,
     mediaId: String,
     repository: MediaRepository,
+    configRepository: ConfigRepository,
+    modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit,
     onBrightnessChanged: (Float) -> Unit = {},
 ) {
-    val focusRequester = remember { FocusRequester() }
+    val context = LocalContext.current
+    val controller = remember { PlayerController(context) }
+    val viewModel: PlayerViewModel = viewModel(
+        factory = PlayerViewModelFactory(configRepository, controller)
+    )
 
     val scope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
 
     var currentId by remember(mediaId) { mutableStateOf(mediaId) }
     var settings by remember { mutableStateOf(repository.loadPlaybackSettings()) }
@@ -114,6 +124,7 @@ fun PlayerScreen(
         if (filePath.isNotEmpty() && item != null) {
             // filePath 变化（换集）时重建播放器；改速度/字幕不会打断播放
             key(filePath) {
+//                VideoPlayer(controller = controller, modifier = Modifier.fillMaxSize())
                 PlaybackContent(
                     mediaId = currentId,
                     title = item.displayTitle,
@@ -125,6 +136,7 @@ fun PlayerScreen(
                     },
                     previousId = previousId,
                     nextId = nextId,
+                    viewModel = viewModel,
                     episodes = remember(episodes, currentId) {
                         episodes.map { episode ->
                             val number = if (episode.seasonNumber > 0 || episode.episodeNumber > 0) {
@@ -189,6 +201,7 @@ private fun PlaybackContent(
     previousId: String?,
     nextId: String?,
     episodes: List<EpisodeOption>,
+    viewModel: PlayerViewModel,
     onSwitchEpisode: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onBrightnessChanged: (Float) -> Unit,
@@ -202,7 +215,8 @@ private fun PlaybackContent(
         Log.i("KEY", "************ requestFocus 已调用")
     }
     val context = LocalContext.current
-    val controller = remember { PlayerController(context) }
+    val controller = viewModel.controller
+
     val currentSettings by rememberUpdatedState(settings)
     val currentNextId by rememberUpdatedState(nextId)
     val currentSwitch by rememberUpdatedState(onSwitchEpisode)
@@ -308,7 +322,7 @@ private fun PlaybackContent(
         controller.prepare(
             builder.build(),
             currentSettings.speed,
-            ScaleMode.from(currentSettings.scaleMode),
+            viewModel.playerScale.value,
             initialPositionMs
         )
     }
@@ -424,25 +438,6 @@ private fun PlaybackContent(
         toast = "播放速度 ${speed}x"
     }
 
-    fun setScale(mode: ScaleMode) {
-        controller.setScaleMode(mode)
-        onUpdateSettings { it.copy(scaleMode = mode.name) }
-        toast = mode.label
-    }
-
-    fun cycleSpeed() {
-        val currentIndex = PLAYBACK_SPEEDS.indexOf(currentSettings.speed).let {
-            if (it >= 0) it else PLAYBACK_SPEEDS.indexOf(1.0f)
-        }
-        val next = PLAYBACK_SPEEDS[(currentIndex + 1) % PLAYBACK_SPEEDS.size]
-        setSpeed(next)
-    }
-
-    fun cycleScale() {
-        val currentIndex = SCALE_MODES.indexOf(ScaleMode.from(currentSettings.scaleMode))
-        val next = SCALE_MODES[(currentIndex + 1) % SCALE_MODES.size]
-        setScale(next)
-    }
 
     fun handleDoubleTap(fraction: Float) {
         val step = currentSettings.seekStepSeconds * 1000L
@@ -481,8 +476,6 @@ private fun PlaybackContent(
     }
 
     LaunchedEffect(Unit) {
-//        if (visible) {
-//        }
         Log.i("APP", "controls visible")
         rootFocus.requestFocus()
         Log.i("KEY", "controls requestFocus 已调用")
@@ -496,53 +489,47 @@ private fun PlaybackContent(
             .onFocusChanged {
                 Log.i("APP", "根容器 isFocused=${it.isFocused} hasFocus=${it.hasFocus}")
             }
-//            .onPreviewKeyEvent { event ->
-//                Log.i("APP", "preview: key=${event.key} type=${event.type}")
-//                false        // ← 先返回 false，别消费，让事件继续走
-//            }
-//            .onKeyEvent { event ->
-//                Log.i("APP", "bubble:  key=${event.key} type=${event.type}")
-//                false
-//            }
-            // 遥控器按键优先在根层拦截，确保无论焦点在控制条哪个按钮上，
-            // 确定键始终暂停/播放、左右键始终前进/后退、菜单键开关面板、
-            // 方向键下开关控制条，不会被控制条按钮抢走焦点导致按键无效。
             .onPreviewKeyEvent { event ->
+                Log.i("APP", "onPreviewKeyEvent: key=${event.key} type=${event.type}")
+
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val keyCode = event.key.keyCode.toInt()
+                val keyCode = event.key.nativeKeyCode
 
                 // 菜单键始终开关配置面板，优先级最高
                 if (keyCode == KeyEvent.KEYCODE_MENU) {
-                    togglePanel()
+                    viewModel.togglePanel()
                     return@onPreviewKeyEvent true
                 }
-
-                // 右侧配置面板或剧集选择器打开时，方向键交给面板内部导航，不拦截
-                if (panelOpen || episodePickerOpen) {
-                    return@onPreviewKeyEvent false
+                if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+//                    TODO: 显示 状态
+                    controller.playPause()
+                    return@onPreviewKeyEvent true
                 }
-
-                // 底部控制条显示时，方向键交给控制条按钮内部 D-Pad 导航，不拦截。
-                // 焦点在播放/暂停、上一集、下一集等按钮上时，确定键会触发按钮点击。
-                if (controlsVisible) {
-                    return@onPreviewKeyEvent false
-                }
-
-                // 控制条和面板都不显示时，按键控制播放
-                when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_DOWN -> {
-                        controlsVisible = true
-                        true
+                Log.i("APP", "onPreviewKeyEvent: keyCode=${keyCode}, ${KeyEvent.KEYCODE_DPAD_DOWN}")
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (viewModel.showControlOrPanel()) {
+                        return@onPreviewKeyEvent false
                     }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    viewModel.toggleControl()
+                    return@onPreviewKeyEvent true
+                }
+                if (viewModel.showControlOrPanel()) {
+                    return@onPreviewKeyEvent false
+                }
+                return@onPreviewKeyEvent when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_CENTER -> {
                         controller.playPause()
                         true
                     }
+//                    快进,快退
                     KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                         controller.seekBy(currentSettings.seekStepSeconds * 1000L)
                         true
                     }
                     KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (viewModel.showControlOrPanel()) {
+                            false
+                        }
                         controller.seekBy(-currentSettings.seekStepSeconds * 1000L)
                         controlsVisible = true
                         true
@@ -552,6 +539,7 @@ private fun PlaybackContent(
             }
     ) {
         VideoPlayer(controller = controller, modifier = Modifier.fillMaxSize())
+
         PlaybackStatusOverlay(
             currentTime = currentTimeText,
             position = position,
@@ -562,20 +550,19 @@ private fun PlaybackContent(
         )
 
         AnimatedVisibility (
-            visible = controlsVisible,
+            visible = viewModel.showControl.collectAsState().value,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn(),   // 默认入场：淡入
             exit = fadeOut()    // 默认出场：淡出
         ) {
             PlayerControls(
-                visible=controlsVisible,
                 title = title,
                 fileName = fileName,
                 position = position,
                 duration = duration,
                 isPlaying = isPlaying,
                 speed = currentSettings.speed,
-                scaleMode = ScaleMode.from(currentSettings.scaleMode),
+//                scaleMode = ScaleMode.from(currentSettings.scaleMode),
                 brightness = if (brightness < 0f) 0.5f else brightness,
                 volume = volume,
                 toast = toast,
@@ -595,8 +582,8 @@ private fun PlaybackContent(
                     openPanel()
                     notePanelInteraction()
                 },
-                onCycleSpeed = { cycleSpeed() },
-                onCycleScale = { cycleScale() },
+//                onCycleSpeed = { cycleSpeed() },
+//                onCycleScale = { cycleScale() },
                 episodes = episodes,
                 onOpenEpisodes = {
                     panelOpen = false
@@ -604,7 +591,8 @@ private fun PlaybackContent(
                     notePanelInteraction()
                 },
                 onSeekFraction = { fraction -> controller.seekTo((duration * fraction).toLong()) },
-                onKeySeek = { delta -> controller.seekBy(delta) }
+                onKeySeek = { delta -> controller.seekBy(delta) },
+                viewModel = viewModel,
             )
         }
 
@@ -618,7 +606,7 @@ private fun PlaybackContent(
 //            modifier = Modifier.matchParentSize()
 //        )
         AnimatedVisibility(
-            visible = panelOpen,
+            visible = viewModel.showPanel.collectAsState().value,
             modifier = Modifier.align(Alignment.CenterEnd),
             enter = slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth }  ),
             exit = slideOutHorizontally(targetOffsetX = { fullWidth -> fullWidth }  ),
@@ -634,17 +622,17 @@ private fun PlaybackContent(
                 onInteract = { notePanelInteraction() },
                 onSpeed = {
                     notePanelInteraction()
-                    setSpeed(it)
+                    viewModel.setSpeed(it)
                 },
                 onSeekStep = { seconds ->
                     notePanelInteraction()
                     onUpdateSettings { it.copy(seekStepSeconds = seconds) }
                     toast = "快进步长 ${seconds}s"
                 },
-                onScaleMode = {
-                    notePanelInteraction()
-                    setScale(it)
-                },
+//                onScaleMode = {
+//                    notePanelInteraction()
+//                    setScale(it)
+//                },
                 onTextTrack = { option ->
                     notePanelInteraction()
                     controller.selectTrack(C.TRACK_TYPE_TEXT, option)
@@ -691,6 +679,7 @@ private fun PlaybackContent(
                     notePanelInteraction()
                     onUpdateSettings { it.copy(showProgressInfo = !it.showProgressInfo) }
                 },
+                viewModel = viewModel,
                 modifier = Modifier.fillMaxWidth()
             )
         }

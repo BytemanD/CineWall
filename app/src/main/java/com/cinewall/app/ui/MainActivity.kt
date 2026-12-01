@@ -105,7 +105,7 @@ fun Application(
         LoadingPage()
     else
         CineWallNavHost(
-            repository = repository,
+            mediaRepository = repository,
             configRepository = configRepository,
             configViewModel = configViewModel
         )

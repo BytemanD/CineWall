@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -34,10 +36,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -56,12 +54,18 @@ android {
         }
     }
 }
-
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_1_8
+        freeCompilerArgs.add("-opt-in=androidx.media3.common.util.UnstableApi")
+        freeCompilerArgs.addAll(listOf("-Xcontext-receivers", "-Xinline-classes"))
+    }
+}
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.00")
     val tvComposeVersion = "1.0.0"
-    val roomVersion = "2.6.1"
-    val exoVersion = "2.18.7"
+    val roomVersion = "2.7.0"
+//    val exoVersion = "2.18.7"
     val coilVersion = "2.6.0"
     val lifecycleVersion = "2.8.2"
 
@@ -101,9 +105,12 @@ dependencies {
 //    implementation("androidx.datastore:datastore-preferences-rxjava3:1.3.0")
 
     // ExoPlayer
-    implementation("com.google.android.exoplayer:exoplayer:$exoVersion")
-    implementation("com.google.android.exoplayer:extension-okhttp:$exoVersion")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+//    implementation("com.google.android.exoplayer:exoplayer:$exoVersion")
+//    implementation("com.google.android.exoplayer:extension-okhttp:$exoVersion")
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+    implementation("androidx.media3:media3-ui:1.11.1")
+
     implementation("com.materialkolor:material-kolor:2.1.1")
 
     // Coil image loading
@@ -134,11 +141,11 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    kotlinOptions {
-        freeCompilerArgs += "-Xopt-in=kotlin.RequiresOptIn"
-    }
-}
+//tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+//    compilerOptions {
+//        freeCompilerArgs.add("-Xopt-in=kotlin.RequiresOptIn")
+//    }
+//}
 
 // 将本地 application.yml 复制到 assets，供 Hoplite 运行时读取
 // 若文件不存在，assets 中也不会有该文件，刮削功能将不可用但应用正常运行

@@ -35,7 +35,7 @@ import com.cinewall.app.ui.viewmodels.ConfigViewModel
 
 
 @Composable
-fun CineWallNavHost(repository: MediaRepository,
+fun CineWallNavHost(mediaRepository: MediaRepository,
                     configRepository: ConfigRepository,
                     configViewModel: ConfigViewModel
 ) {
@@ -85,7 +85,7 @@ fun CineWallNavHost(repository: MediaRepository,
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        repository = repository,
+                        repository = mediaRepository,
                         configRepository = configRepository,
                         onOpenDetail = { item -> navController.navigate(Routes.detail(item.id)) },
                         onPlay = { item -> navController.navigate(Routes.player(item.id)) },
@@ -105,7 +105,7 @@ fun CineWallNavHost(repository: MediaRepository,
                 }
                 composable(Routes.LIBRARY) { entry ->
                     LibraryScreen(
-                        repository = repository,
+                        repository = mediaRepository,
                         configRepository = configRepository,
                         initialKind = entry.arguments?.getString("kind") ?: "all",
                         onOpenDetail = { item -> navController.navigate(Routes.detail(item.id)) },
@@ -118,7 +118,7 @@ fun CineWallNavHost(repository: MediaRepository,
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
-                        repository = repository,
+                        repository = mediaRepository,
                         configRepository = configRepository,
                         viewModel = configViewModel
                     )
@@ -126,7 +126,7 @@ fun CineWallNavHost(repository: MediaRepository,
                 composable(Routes.DETAIL) { entry ->
                     DetailScreen(
                         mediaId = entry.arguments?.getString("mediaId").orEmpty(),
-                        repository = repository,
+                        repository = mediaRepository,
                         onPlay = { item -> navController.navigate(Routes.player(item.id)) },
                         onNavigateBack = { navController.popBackStack() }
                     )
@@ -138,7 +138,8 @@ fun CineWallNavHost(repository: MediaRepository,
                     CineWallTheme(configViewModel, darkMode = true) {
                         PlayerScreen(
                             mediaId = entry.arguments?.getString("mediaId").orEmpty(),
-                            repository = repository,
+                            repository = mediaRepository,
+                            configRepository = configRepository,
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }

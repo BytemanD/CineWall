@@ -1,7 +1,6 @@
 package com.cinewall.app.scraper
 
 import com.cinewall.app.model.MediaItem
-import kotlinx.coroutines.Deferred
 
 /** 元数据刮削器接口：从文件名/外部源抓取海报、概述、评分等 */
 interface MetadataScraper {
