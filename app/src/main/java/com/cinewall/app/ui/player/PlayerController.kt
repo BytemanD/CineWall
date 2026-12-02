@@ -145,12 +145,6 @@ class PlayerController(context: Context) {
         Log.i("Player", " ${player.hashCode()} set speed: ${value}")
     }
 
-    fun setScaleMode(mode: ScaleMode) {
-        scaleMode = mode
-        playerView?.resizeMode = mode.value
-        Log.i("Player", "set scale mode: ${mode.value}")
-    }
-
     /** 列出指定类型（字幕/音轨）的可选项，第一项固定为“关闭/默认”。 */
     fun trackOptions(type: Int): List<TrackOption> {
         val options = mutableListOf<TrackOption>()

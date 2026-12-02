@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-
 package com.cinewall.app.ui.player
 
 import android.annotation.SuppressLint
@@ -7,14 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
-import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,15 +28,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.tv.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
@@ -52,20 +45,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
-import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,8 +62,6 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
-import androidx.tv.material3.IconButton
-import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
@@ -89,16 +74,23 @@ import com.cinewall.app.ui.viewmodels.PlayerViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.PlayerView
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import com.cinewall.app.model.GlobalSnackBar
+import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.LabelText
 import com.cinewall.app.ui.components.TextSize
-import com.cinewall.app.ui.components.bindBackKeyEvent
 import com.cinewall.app.ui.components.bindKeyEvents
 import kotlinx.coroutines.delay
+import java.util.Date
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.to
 
@@ -161,7 +153,7 @@ fun PlayerKeyHandler(
  */
 @Composable
 fun PlayerGestures(
-    enabled: Boolean,
+    viewModel: PlayerViewModel,
     seekRangeMs: Long,
     onTap: () -> Unit,
     onDoubleTap: (Float) -> Unit,
@@ -188,6 +180,13 @@ fun PlayerGestures(
 
     // 手势层只覆盖中间视频区域，顶部标题和底部控制条完全不被遮挡，
     // 这样按钮、进度条既能触摸也能用遥控器聚焦。
+    val enabled = !viewModel.showPanel.collectAsState().value && !viewModel.showControl.collectAsState().value
+
+    Log.i("PlayerGestures", "enabled: $enabled")
+    if (!enabled) {
+        return Box(){}
+    }
+
     Box(
         modifier
             .fillMaxSize()
@@ -396,7 +395,7 @@ fun SeekHud(text: String, modifier: Modifier = Modifier) {
 }
 
 /** 控制条 + 底部快捷操作栏。 */
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
@@ -407,18 +406,15 @@ fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
         }
     }
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-//            .bindBackKeyEvent { viewModel.closeControl() }
-
-            .bindKeyEvents(mapOf(
+        modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)
+            .bindKeyEvents(
+                mapOf(
                 KeyEvent.KEYCODE_BACK to { viewModel.closeControl() },
                 KeyEvent.KEYCODE_DPAD_DOWN to { viewModel.closeControl() },
-                KeyEvent.KEYCODE_DPAD_UP to {  }
+                KeyEvent.KEYCODE_DPAD_UP to { }
             ))
     ) {
-        Column(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter),) {
+        Column(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter)) {
             ProcessBar(viewModel)
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {}
@@ -433,7 +429,7 @@ fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
                             {  }
                         )
                         IconBtn(
-                            if (!viewModel.isPlaying.collectAsState().value) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            if (viewModel.isPlaying.collectAsState().value) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             { viewModel.togglePause() },
                             modifier = Modifier.focusRequester(viewModel.controlFocus.collectAsState().value)
 //                                .focusable()
@@ -516,7 +512,7 @@ fun EpisodePickerDialog(
 }
 
 /** 可点击/拖动，也支持遥控器左右键快进退的进度条（高度减半）。 */
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun ProcessBar(viewModel: PlayerViewModel) {
     val progressState = rememberProgressStateWithTickInterval(
@@ -542,7 +538,9 @@ fun ProcessBar(viewModel: PlayerViewModel) {
             progress = { fraction },
             strokeCap = StrokeCap.Butt,
             drawStopIndicator = {},
-            modifier = Modifier.weight(1f).height(8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .height(8.dp),
             color = MaterialTheme.colorScheme.primary,
         )
         Box(Modifier.width(50.dp), contentAlignment = Alignment.CenterEnd) {
@@ -564,10 +562,7 @@ fun SettingsMenu(
     brightness: Float,
     volume: Float,
     onClose: () -> Unit,
-    onInteract: () -> Unit,
-    onSpeed: (Float) -> Unit,
     onSeekStep: (Int) -> Unit,
-//    onScaleMode: (ScaleMode) -> Unit,
     onTextTrack: (TrackOption) -> Unit,
     onAudioTrack: (TrackOption) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
@@ -593,8 +588,8 @@ fun SettingsMenu(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .bindKeyEvents (
-                mapOf(KeyEvent.KEYCODE_BACK to {viewModel.togglePanel()}),
+            .bindKeyEvents(
+                mapOf(KeyEvent.KEYCODE_BACK to { viewModel.togglePanel() }),
                 returnDefault = false
             )
             .pointerInput(Unit) {
@@ -643,43 +638,38 @@ fun SettingsMenu(
                         0 -> {
                             SectionTitle("播放速度")
                             ChoiceGrid(
-                                viewModel.playerSpeeds.map { "${it}x" to { onSpeed(it) } },
+                                viewModel.playerSpeeds.map { "${it}x" to {  } },
                                 selectedIndex = viewModel.playerSpeeds.indexOf(
                                     viewModel.playerSpeed.collectAsState().value
-                                )
-                            )
+                                ),
+                                column = 6
+                            ) { index -> viewModel.setSpeed(viewModel.playerSpeeds[index]) }
 
                             SectionTitle("长按临时倍速")
                             ChoiceGrid(
-                                LONG_PRESS_SPEED_OPTIONS.map { speed ->
-                                    "${speed}x" to { onLongPressSpeed(speed) }
+                                viewModel.playerLongPressSpeeds.map { speed ->
+                                    "${speed}x" to {  }
                                 },
-                                selectedIndex = LONG_PRESS_SPEED_OPTIONS.indexOf(settings.longPressSpeed)
-                            )
+                                selectedIndex = viewModel.playerLongPressSpeeds.indexOf(
+                                    viewModel.playerLongPressSpeed.collectAsState().value
+                                )
+                            ) { index -> viewModel.setLongPressSpeed(viewModel.playerLongPressSpeeds[index]) }
 
                             SectionTitle("双击快进 / 快退步长")
                             ChoiceGrid(
                                 listOf(5, 10, 15, 30).map { "${it}s" to { onSeekStep(it) } },
-                                selectedIndex = listOf(5, 10, 15, 30).indexOf(settings.seekStepSeconds)
-                            )
+                                selectedIndex = listOf(5, 10, 15, 30).indexOf(settings.seekStepSeconds),
+                                column = 6
+                            ) {
 
-                            SectionTitle("播放偏好")
-                            ChoiceGrid(
-                                listOf(
-                                    "自动下一集：${if (settings.autoNext) "开" else "关"}" to onToggleAutoNext,
-                                    "记住速度：${if (settings.rememberSpeed) "开" else "关"}" to onToggleRememberSpeed,
-                                    "当前时间：${if (settings.showCurrentTime) "开" else "关"}" to onToggleShowCurrentTime,
-                                    "视频进度：${if (settings.showProgressInfo) "开" else "关"}" to onToggleShowProgressInfo
-                                ),
-                                selectedIndex = -1
-                            )
+                            }
                         }
                         1 -> {
                             SectionTitle("画面比例")
                             ChoiceGrid(
                                 viewModel.scaleModes.map { it.label to { viewModel.setScale(it) } },
                                 selectedIndex = viewModel.scaleModes.indexOf(viewModel.playerScale.collectAsState().value)
-                            )
+                            ) { index -> viewModel.setScale(viewModel.scaleModes[index]) }
 
                             SectionTitle("亮度")
                             StepperRow("亮度 ${(brightness * 100).roundToInt()}%", onBrightnessDelta)
@@ -687,20 +677,10 @@ fun SettingsMenu(
                             SectionTitle("音量")
                             StepperRow("音量 ${(volume * 100).roundToInt()}%", onVolumeDelta)
                             SectionTitle("显示")
-                            SwitchRow(
-                                "系统时间",
-                                settings.showCurrentTime,
-                                onCheckedChange= { newValue ->
-                                    onUpdateSettings { it.copy(showCurrentTime = newValue) }
-                                }
-                            )
-                            SwitchRow(
-                                "进度",
-                                settings.showProgressInfo,
-                                onCheckedChange= { newValue ->
-                                    onUpdateSettings { it.copy(showProgressInfo = newValue) }
-                                }
-                            )
+                            SwitchRow("系统时间", viewModel.showCurrentTime.collectAsState().value
+                            ) { viewModel.toggleShowCurrentTime() }
+                            SwitchRow("视频进度", viewModel.showProgressInfo.collectAsState().value
+                            ) { viewModel.toggleShowProgressInfo() }
                         }
                         2 -> {
                             SectionTitle("字幕轨")
@@ -710,7 +690,9 @@ fun SettingsMenu(
                             ChoiceGrid(
                                 listOf("同名字幕：${if (settings.autoSubtitle) "开" else "关"}" to onToggleAutoSubtitle),
                                 selectedIndex = -1
-                            )
+                            ) {
+
+                            }
                         }
                         3 -> {
                             SectionTitle("音轨")
@@ -718,41 +700,6 @@ fun SettingsMenu(
                         }
                     }
                 }
-        }
-    }
-}
-
-/** 播放画面右上角的状态信息：当前时间和/或视频进度。 */
-@Composable
-fun PlaybackStatusOverlay(
-    currentTime: String,
-    position: Long,
-    duration: Long,
-    showCurrentTime: Boolean,
-    showProgress: Boolean,
-    modifier: Modifier = Modifier
-) {
-    if (!showCurrentTime && !showProgress) return
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
-        Column(
-            modifier = Modifier.padding(top = 28.dp, end = 92.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (showCurrentTime) {
-                Text(
-                    currentTime,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White
-                )
-            }
-            if (showProgress) {
-                Text(
-                    "${formatTime(position)} / ${formatTime(duration)}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.88f)
-                )
-            }
         }
     }
 }
@@ -767,20 +714,34 @@ private fun SectionTitle(text: String) {
     )
 }
 
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalTvMaterial3Api::class)
 @Composable
-private fun ChoiceGrid(items: List<Pair<String, () -> Unit>>, selectedIndex: Int) {
-    items.chunked(4).forEach { row ->
+private fun ChoiceGrid(
+    items: List<Pair<String, () -> Unit>>, selectedIndex: Int,
+    column: Int = 4,
+    onChanged: (Int) -> Unit,
+) {
+    var selected by remember { mutableIntStateOf(selectedIndex) }
+    items.chunked(column).forEach { row ->
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             row.forEach { item ->
-                GlassButton(
-                    label = item.first,
-                    onClick = item.second,
-                    active = items.indexOf(item) == selectedIndex,
-                    modifier = Modifier.weight(1f)
-                )
+                FilterChip(
+                    items.indexOf(item) == selected,
+                    onClick = {
+                        selected = items.indexOf(item)
+                        onChanged(selected) },
+//                    label = item.first,
+////                    active = items.indexOf(item) == selectedIndex,
+                    modifier = Modifier.tvTouchClick {
+                        selected = items.indexOf(item)
+                        onChanged(selected)
+                    }
+                ) {
+                    LabelText(item.first)
+                }
             }
         }
     }
@@ -882,28 +843,75 @@ fun formatTime(ms: Long): String {
 }
 
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun CenterToast(viewModel: PlayerViewModel, durationMs: Long = 2000L) {
+    val context = LocalContext.current
+
+    val clockFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
+    var currentTimeText by remember { mutableStateOf("") }
+
+    val progressState = rememberProgressStateWithTickInterval(
+        player = viewModel.controller.player,
+        tickIntervalMs = 500L // 每 500ms 更新一次进度
+    )
+    val duration = progressState.durationMs
+    val position = progressState.currentPositionMs
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            currentTimeText = clockFormat.format(Date())
+            delay(30_000.milliseconds)
+        }
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(verticalArrangement = Arrangement.Center) {
-            if (!viewModel.isPlaying.collectAsState().value) {
-                Box(
-                    modifier = Modifier
-                        .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Filled.Pause, contentDescription = "",
-                        modifier = Modifier.size(36.dp),
-                        tint = Color.White,)
+            Row(Modifier.padding(top = 28.dp, end = 92.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Spacer(Modifier.weight(1f))
+                if (viewModel.showProgressInfo.collectAsState().value) {
+                    LabelText(
+                        "${formatTime(position)} / ${formatTime(duration)}",
+                        color = Color.White.copy(alpha = 0.78f)
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (viewModel.showCurrentTime.collectAsState().value) {
+                    LabelText(currentTimeText, color = Color.White, size = TextSize.Large)
                 }
             }
-            if (viewModel.toastMessage.collectAsState().value.isNotEmpty()) {
-                Text(viewModel.toastMessage.collectAsState().value, color = Color.White)
-                LaunchedEffect(Unit) {
-                    delay(durationMs.milliseconds)
-                    viewModel.cleanToastMessage()
+            Box(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                if (!viewModel.isPlaying.collectAsState().value) {
+                    Box(Modifier.background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Pause, contentDescription = "",
+                            modifier = Modifier.size(36.dp),
+                            tint = Color.White,
+                        )
+                    }
                 }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                if (viewModel.toastMessage.collectAsState().value.isNotEmpty()) {
+                    Box(Modifier.background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(viewModel.toastMessage.collectAsState().value, color = Color.White)
+                    }
+                    LaunchedEffect(Unit) {
+                        delay(durationMs.milliseconds)
+                        viewModel.cleanToastMessage()
+                    }
+                }
+            }
+            Box(Modifier.weight(1f))
         }
     }
 }

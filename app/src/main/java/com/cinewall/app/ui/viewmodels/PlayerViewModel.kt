@@ -93,22 +93,39 @@ class PlayerViewModel(
             closePanel()
         }
     }
-    private val _playbackSpeed = rep.playbackSpeed.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, rep.playbackSpeed.default
-    )
     private val playbackRememberSpeed = rep.playbackRememberSpeed.get().stateIn(
         viewModelScope, SharingStarted.Eagerly, rep.playbackRememberSpeed.default
     )
     val playerSpeeds = ConfigLoader.CONF.player.speeds
-    private val _playerSpeed = MutableStateFlow(_playbackSpeed.value)
+    val playerLongPressSpeeds = ConfigLoader.CONF.player.longPressSpeeds
+    private val _playerSpeed = MutableStateFlow(rep.playbackSpeed.default)
+    private val _longPressSpeed = MutableStateFlow(rep.playbackLongPressSpeed.default)
     val playerSpeed = _playerSpeed.asStateFlow()
+    val playerLongPressSpeed = _longPressSpeed.asStateFlow()
+    private var speedLoaded = false
+
+    /**
+     * 读取 DataStore 里实际保存的速度。
+     *
+     * [rep.playbackSpeed] 是异步 Flow，不能直接用默认值初始化播放器；
+     * 否则首次进入时 DataStore 还没发出数据，播放器会先按 1.0x prepare。
+     * 只在 ViewModel 生命周期内读取一次，切集时继续沿用当前速度。
+     */
+    suspend fun loadPersistedSpeed(): Float {
+        if (speedLoaded) return _playerSpeed.value
+        val speed = rep.playbackSpeed.get().first()
+        _playerSpeed.value = speed
+        _longPressSpeed.value = rep.playbackLongPressSpeed.get().first()
+        speedLoaded = true
+        Log.i("PlayerViewModel", "load persisted speed: $speed")
+        return speed
+    }
 
     fun setSpeed(speed: Float) {
         Log.i("PlayerViewModel", "set speed: ${speed}")
         _playerSpeed.value = speed
         controller.setSpeed(speed)
         _toastMessage.value = "播放速度: ${speed}x"
-//        LaunchedEffect(Unit) { }
         Log.i("PlayerViewModel", "playbackRememberSpeed.value: ${playbackRememberSpeed.value}")
         if (playbackRememberSpeed.value) {
             viewModelScope.launch {
@@ -116,12 +133,23 @@ class PlayerViewModel(
                 rep.playbackSpeed.set(speed) }
         }
     }
+    fun setTempSpeed() {
+        Log.i("PlayerViewModel", "setTempSpeed: ${playerLongPressSpeed.value}")
+        controller.setSpeed(playerLongPressSpeed.value)
+        _toastMessage.value = "播放速度: ${playerLongPressSpeed.value}x"
+    }
+    fun unsetTempSpeed() {
+        Log.i("PlayerViewModel", "unsetTempSpeed: ${playerSpeed.value}")
+        controller.setSpeed(playerSpeed.value)
+        _toastMessage.value = "播放速度: ${playerSpeed.value}x"
+    }
 
      fun cycleSpeed() {
         val currentIndex = playerSpeeds.indexOf(playerSpeed.value).let {
             if (it >= 0) it else playerSpeeds.indexOf(1.0f)
         }
         val next = playerSpeeds[(currentIndex + 1) % playerSpeeds.size]
+        setSpeed(next)
     }
 
     val scaleModes = ScaleMode.entries
@@ -130,8 +158,8 @@ class PlayerViewModel(
 
     fun setScale(mode: ScaleMode) {
         Log.i("PlayerViewModel", "set scale: ${mode}")
-        controller.setScaleMode(mode)
         _playerScale.value = mode
+//        controller.setScaleMode(mode)
         _toastMessage.value = "画面: ${mode.label}"
     }
     fun cycleScale() {
@@ -140,9 +168,7 @@ class PlayerViewModel(
         setScale(next)
     }
 
-    fun togglePause() {
-        controller.playPause()
-    }
+    fun togglePause() { controller.playPause() }
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -151,13 +177,33 @@ class PlayerViewModel(
     }
     init {
         controller.player.addListener(playerListener)
-        _playerSpeed.value = _playbackSpeed.value
-        Log.i("PlayerViewModel", "_playbackSpeed.value: ${_playbackSpeed.value}")
     }
 
     override fun onCleared() {
         super.onCleared()
         controller.player.removeListener(playerListener)
+    }
+    fun setLongPressSpeed(speed: Float) {
+        Log.i("PlayerViewModel", "setLongPressSpeed: ${speed}")
+        _longPressSpeed.value = speed
+        _toastMessage.value = "长按播放速度: ${speed}x"
+        viewModelScope.launch {
+            rep.playbackLongPressSpeed.set(speed)
+        }
+    }
+
+    val showCurrentTime = rep.playbackShowCurrentTime.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackShowCurrentTime.default
+    )
+    val showProgressInfo = rep.playbackShowProgressInfo.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackShowProgressInfo.default
+    )
+
+    fun toggleShowCurrentTime() {
+        viewModelScope.launch { rep.playbackShowCurrentTime.set(!showCurrentTime.value) }
+    }
+    fun toggleShowProgressInfo() {
+        viewModelScope.launch{ rep.playbackShowProgressInfo.set(!showProgressInfo.value) }
     }
 }
 

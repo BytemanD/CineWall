@@ -47,6 +47,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
@@ -65,6 +66,8 @@ import com.cinewall.app.ui.components.TitleText
 import com.cinewall.app.ui.components.bindBackKeyEvent
 
 import com.cinewall.app.ui.viewmodels.PlayerViewModel
+import com.cinewall.app.ui.viewmodels.ScaleMode
+
 /** 只负责把 ExoPlayer 的PlayerView挂到 Compose 树上，控制逻辑全部在 PlayerController。 */
 @Composable
 fun VideoPlayerNew(
@@ -75,6 +78,11 @@ fun VideoPlayerNew(
         player = viewModel.controller.player,
         modifier = Modifier.fillMaxSize(),
         showControls = viewModel.showControl.collectAsState().value,
+        contentScale = when (viewModel.playerScale.collectAsState().value) {
+            ScaleMode.FIT -> ContentScale.Fit
+            ScaleMode.ZOOM -> ContentScale.Crop
+            ScaleMode.FILL -> ContentScale.FillBounds
+        },
         centerControls = {  _, visible ->
 //            if (visible) {
 //                CenterToast(viewModel)

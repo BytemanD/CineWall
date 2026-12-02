@@ -39,6 +39,7 @@ data class LibraryConfig(
 data class PlayerConfig(
     //  可选的播放倍数
     val speeds: List<Float> = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f),
+    val longPressSpeeds: List<Float> = listOf(1.5f, 2.0f, 3.0f),
 
     val playSpeed: Float = 1.0f,
     val playbackAutoNext: Boolean =  true,
