@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -409,11 +410,13 @@ fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .bindBackKeyEvent { viewModel.closeControl() }
-//            .bindKeyEvents(mapOf(
-//                KeyEvent.KEYCODE_BACK to { viewModel.closeControl() },
-//                KeyEvent.KEYCODE_DPAD_UP to {  }
-//            ))
+//            .bindBackKeyEvent { viewModel.closeControl() }
+
+            .bindKeyEvents(mapOf(
+                KeyEvent.KEYCODE_BACK to { viewModel.closeControl() },
+                KeyEvent.KEYCODE_DPAD_DOWN to { viewModel.closeControl() },
+                KeyEvent.KEYCODE_DPAD_UP to {  }
+            ))
     ) {
         Column(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter),) {
             ProcessBar(viewModel)
@@ -439,7 +442,6 @@ fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
                             Icons.Filled.SkipNext,
                             {  }
                         )
-                        IconBtn(Icons.AutoMirrored.Filled.PlaylistPlay, {})
                     }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -448,6 +450,7 @@ fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        IconBtn(Icons.AutoMirrored.Filled.PlaylistPlay, {})
                         TransparentQuickButton("${viewModel.playerSpeed.collectAsState().value}x") { viewModel.cycleSpeed() }
                         TransparentQuickButton(viewModel.playerScale.collectAsState().value.label) { viewModel.cycleScale() }
                     }
@@ -590,7 +593,10 @@ fun SettingsMenu(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            .bindBackKeyEvent { viewModel.togglePanel() }
+            .bindKeyEvents (
+                mapOf(KeyEvent.KEYCODE_BACK to {viewModel.togglePanel()}),
+                returnDefault = false
+            )
             .pointerInput(Unit) {
                 Log.i("PLAYER", "panel pointer")
                 detectTapGestures { offset ->
@@ -638,7 +644,9 @@ fun SettingsMenu(
                             SectionTitle("播放速度")
                             ChoiceGrid(
                                 viewModel.playerSpeeds.map { "${it}x" to { onSpeed(it) } },
-                                selectedIndex = viewModel.playerSpeeds.indexOf(settings.speed)
+                                selectedIndex = viewModel.playerSpeeds.indexOf(
+                                    viewModel.playerSpeed.collectAsState().value
+                                )
                             )
 
                             SectionTitle("长按临时倍速")
@@ -884,7 +892,9 @@ fun CenterToast(viewModel: PlayerViewModel, durationMs: Long = 2000L) {
                         .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Icon(Icons.Filled.Pause, contentDescription = "", tint = Color.White)
+                    Icon(Icons.Filled.Pause, contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                        tint = Color.White,)
                 }
             }
             if (viewModel.toastMessage.collectAsState().value.isNotEmpty()) {

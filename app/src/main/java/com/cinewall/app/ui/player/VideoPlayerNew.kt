@@ -82,7 +82,7 @@ fun VideoPlayerNew(
         },
         topControls = { _, visible ->
             AnimatedVisibility (
-                visible = visible || !viewModel.isPlaying.collectAsState().value,
+                visible = visible,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(initialOffsetY = { fullHeight -> -fullHeight },),
                 exit = slideOutVertically(targetOffsetY = { fullHeight -> -fullHeight })
@@ -110,7 +110,7 @@ fun VideoPlayerNew(
         },
         bottomControls = { _, visible ->
             AnimatedVisibility (
-                visible = visible || !viewModel.isPlaying.collectAsState().value,
+                visible = visible,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = fadeIn(),   // 默认入场：淡入
                 exit = fadeOut()    // 默认出场：淡出

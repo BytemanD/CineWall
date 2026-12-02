@@ -11,13 +11,16 @@ import com.cinewall.app.ui.player.PlayerController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.annotation.OptIn
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import com.cinewall.app.model.MediaItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(UnstableApi::class)
@@ -90,27 +93,35 @@ class PlayerViewModel(
             closePanel()
         }
     }
-    private val _playerSpeedSaved = rep.playbackSpeed.get().stateIn(
+    private val _playbackSpeed = rep.playbackSpeed.get().stateIn(
         viewModelScope, SharingStarted.Eagerly, rep.playbackSpeed.default
     )
+    private val playbackRememberSpeed = rep.playbackRememberSpeed.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, rep.playbackRememberSpeed.default
+    )
     val playerSpeeds = ConfigLoader.CONF.player.speeds
-    private val _playerSpeed = MutableStateFlow(_playerSpeedSaved.value)
+    private val _playerSpeed = MutableStateFlow(_playbackSpeed.value)
     val playerSpeed = _playerSpeed.asStateFlow()
 
     fun setSpeed(speed: Float) {
         Log.i("PlayerViewModel", "set speed: ${speed}")
         _playerSpeed.value = speed
         controller.setSpeed(speed)
-//        rep.playbackSpeed.set(speed)
         _toastMessage.value = "播放速度: ${speed}x"
+//        LaunchedEffect(Unit) { }
+        Log.i("PlayerViewModel", "playbackRememberSpeed.value: ${playbackRememberSpeed.value}")
+        if (playbackRememberSpeed.value) {
+            viewModelScope.launch {
+                Log.i("PlayerViewModel", "rep.playbackSpeed.set: ${speed}")
+                rep.playbackSpeed.set(speed) }
+        }
     }
 
-    fun cycleSpeed() {
+     fun cycleSpeed() {
         val currentIndex = playerSpeeds.indexOf(playerSpeed.value).let {
             if (it >= 0) it else playerSpeeds.indexOf(1.0f)
         }
         val next = playerSpeeds[(currentIndex + 1) % playerSpeeds.size]
-        setSpeed(next)
     }
 
     val scaleModes = ScaleMode.entries
@@ -140,6 +151,8 @@ class PlayerViewModel(
     }
     init {
         controller.player.addListener(playerListener)
+        _playerSpeed.value = _playbackSpeed.value
+        Log.i("PlayerViewModel", "_playbackSpeed.value: ${_playbackSpeed.value}")
     }
 
     override fun onCleared() {

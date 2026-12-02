@@ -38,14 +38,27 @@ fun Modifier.bindBackKeyEvent(onClick: () -> Unit): Modifier = this.then(
     }
 )
 
-fun Modifier.bindKeyEvents(actions: Map<Int, () -> Unit>): Modifier = this.then(
+val DAPD_KEYS = listOf(
+    KeyEvent.KEYCODE_DPAD_UP,
+    KeyEvent.KEYCODE_DPAD_UP_LEFT,
+    KeyEvent.KEYCODE_DPAD_UP_RIGHT,
+    KeyEvent.KEYCODE_DPAD_DOWN,
+    KeyEvent.KEYCODE_DPAD_DOWN_LEFT,
+    KeyEvent.KEYCODE_DPAD_DOWN_RIGHT,
+    KeyEvent.KEYCODE_DPAD_LEFT,
+    KeyEvent.KEYCODE_DPAD_RIGHT,
+)
+
+fun Modifier.bindKeyEvents(actions: Map<Int, () -> Unit>,
+                           returnDefault: Boolean = false): Modifier = this.then(
     this.onKeyEvent { event ->
-        if (event.type != KeyEventType.KeyDown) return@onKeyEvent true
         val keyCode = event.key.nativeKeyCode
         if (actions.containsKey(keyCode)) {
-            actions[keyCode]?.let { it() };
+            if (event.type == KeyEventType.KeyDown) {
+                actions[keyCode]?.let { it() };
+            }
             return@onKeyEvent true
         }
-        return@onKeyEvent false
+        return@onKeyEvent returnDefault
     }
 )

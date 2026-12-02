@@ -114,7 +114,7 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
         autoSubtitle = prefs.getBoolean("${KEY_PLAYBACK_SETTINGS}_subtitle", true),
         autoNext = prefs.getBoolean("${KEY_PLAYBACK_SETTINGS}_next", true),
         rememberSpeed = prefs.getBoolean("${KEY_PLAYBACK_SETTINGS}_remember_speed", true),
-        speed = prefs.getFloat("${KEY_PLAYBACK_SETTINGS}_speed", 1.0f),
+//        speed = prefs.getFloat("${KEY_PLAYBACK_SETTINGS}_speed", 1.0f),
         longPressSpeed = prefs.getFloat("${KEY_PLAYBACK_SETTINGS}_long_press_speed", 2.0f),
         seekStepSeconds = prefs.getInt("${KEY_PLAYBACK_SETTINGS}_seek_step", 10),
         scaleMode = prefs.getString("${KEY_PLAYBACK_SETTINGS}_scale_mode", "FIT") ?: "FIT",
@@ -127,7 +127,7 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
             .putBoolean("${KEY_PLAYBACK_SETTINGS}_subtitle", settings.autoSubtitle)
             .putBoolean("${KEY_PLAYBACK_SETTINGS}_next", settings.autoNext)
             .putBoolean("${KEY_PLAYBACK_SETTINGS}_remember_speed", settings.rememberSpeed)
-            .putFloat("${KEY_PLAYBACK_SETTINGS}_speed", settings.speed)
+//            .putFloat("${KEY_PLAYBACK_SETTINGS}_speed", settings.speed)
             .putFloat("${KEY_PLAYBACK_SETTINGS}_long_press_speed", settings.longPressSpeed)
             .putInt("${KEY_PLAYBACK_SETTINGS}_seek_step", settings.seekStepSeconds)
             .putString("${KEY_PLAYBACK_SETTINGS}_scale_mode", settings.scaleMode)

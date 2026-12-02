@@ -6,10 +6,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -65,6 +62,7 @@ import java.util.Date
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.cinewall.app.repository.ConfigRepository
+import com.cinewall.app.ui.components.bindKeyEvents
 import com.cinewall.app.ui.viewmodels.PlayerViewModel
 import com.cinewall.app.ui.viewmodels.PlayerViewModelFactory
 import kotlinx.coroutines.launch
@@ -300,12 +298,12 @@ private fun PlaybackContent(
             currentSavePosition(0L)
             currentNextId?.let { currentSwitch(it) }
         }
-        controller.onSpeedChanged = { speed ->
-            // 长按临时倍速不写回设置，松开后恢复的那一帧也不写。
-            if (longPressOriginalSpeed.value == null) {
-                currentUpdate { it.copy(speed = speed) }
-            }
-        }
+//        controller.onSpeedChanged = { speed ->
+//            // 长按临时倍速不写回设置，松开后恢复的那一帧也不写。
+//            if (longPressOriginalSpeed.value == null) {
+//                currentUpdate { it.copy(speed = speed) }
+//            }
+//        }
 
         val builder = ExoMediaItem.Builder().setUri(filePath)
         if (currentSettings.autoSubtitle) {
@@ -322,7 +320,7 @@ private fun PlaybackContent(
         }
         controller.prepare(
             builder.build(),
-            currentSettings.speed,
+            viewModel.playerSpeed.value,
             viewModel.playerScale.value,
             initialPositionMs
         )
@@ -433,13 +431,6 @@ private fun PlaybackContent(
         seekHud = ""
     }
 
-    fun setSpeed(speed: Float) {
-        controller.setSpeed(speed)
-        onUpdateSettings { it.copy(speed = speed) }
-        toast = "播放速度 ${speed}x"
-    }
-
-
     fun handleDoubleTap(fraction: Float) {
         val step = currentSettings.seekStepSeconds * 1000L
         when {
@@ -467,14 +458,14 @@ private fun PlaybackContent(
     }
 
     // 仅当面板显示时才拦截返回键
-    BackHandler(enabled = panelOpen || controlsVisible) {
-        Log.i("APP", "---------------------------------")
-        if (panelOpen) {
-            panelOpen = false
-        } else if (controlsVisible) {
-            controlsVisible = false
-        }
-    }
+//    BackHandler(enabled = panelOpen || controlsVisible) {
+//        Log.i("APP", "---------------------------------")
+//        if (panelOpen) {
+//            panelOpen = false
+//        } else if (controlsVisible) {
+//            controlsVisible = false
+//        }
+//    }
 
     LaunchedEffect(Unit) {
         Log.i("APP", "controls visible")
@@ -487,102 +478,142 @@ private fun PlaybackContent(
             .fillMaxSize()
             .focusRequester(viewModel.rootFocus.collectAsState().value)
             .focusable()
-//            .onKeyEvent({ event ->
-//                if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+//            .bindKeyEvents(
+//                mapOf(
+////                    KeyEvent.KEYCODE_BACK to {
+////                        if (viewModel.showControl.value) {
+////                            Log.i("PlaybackContent", "call closeControl")
+////                            viewModel.closeControl()
+////                        } else if (viewModel.showPanel.value) {
+////                            Log.i("PlaybackContent", "call closePanel")
+////                            viewModel.closePanel()
+////                        }
+////                    },
+//                    KeyEvent.KEYCODE_MENU to {
+//                        viewModel.togglePanel()
+//                    },
+//                    KeyEvent.KEYCODE_DPAD_DOWN to {
+//                        viewModel.toggleControl()
+////                        if (viewModel.showControl.value) {
+////                        }
+//                    }
+//                ),
+//                returnDefault = false
+//            )
+            .onKeyEvent({ event ->
+                if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+                val keyCode = event.key.nativeKeyCode
+                Log.i("PlaybackContent", "KeyUp: ${event.type} key=${keyCode} KeyEvent.KEYCODE_BACK=${KeyEvent.KEYCODE_BACK}")
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (viewModel.showControl.value) {
+                        Log.i("PlaybackContent", "call closeControl")
+                        viewModel.closeControl()
+                        return@onKeyEvent true
+                    }
+                    if (viewModel.showPanel.value) {
+                        Log.i("PlaybackContent", "call closePanel")
+                        viewModel.closePanel()
+                        return@onKeyEvent true
+                    }
+
+                }
+                if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                    controller.playPause()
+                    return@onKeyEvent true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+                    controller.playPause()
+                    return@onKeyEvent true
+                }
+                // 菜单键始终开关配置面板，优先级最高
+                if (keyCode == KeyEvent.KEYCODE_MENU) {
+                    viewModel.togglePanel()
+                    return@onKeyEvent true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (viewModel.showPanel.value) {
+                        return@onKeyEvent false
+                    }
+                    viewModel.toggleControl()
+                    return@onKeyEvent true
+                }
+//                快进
+                if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (viewModel.showPanel.value || viewModel.showControl.value) {
+                        return@onKeyEvent false
+                    }
+                    controller.seekBy(currentSettings.seekStepSeconds * 1000L)
+                    return@onKeyEvent true
+                }
+//                快退
+                if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND || keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (viewModel.showPanel.value || viewModel.showControl.value) {
+                        return@onKeyEvent false
+                    }
+                    controller.seekBy(-currentSettings.seekStepSeconds * 1000L)
+                    return@onKeyEvent true
+                }
+                return@onKeyEvent false
+            })
+//            .onPreviewKeyEvent { event ->
+//                if (event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
 //                val keyCode = event.key.nativeKeyCode
-//                Log.i("PlaybackContent", "KeyUp: ${event.type} key=${keyCode} KeyEvent.KEYCODE_BACK=${KeyEvent.KEYCODE_BACK}")
+//
+//                Log.i("APP", "onPreviewKeyEvent: key=${keyCode} type=${KeyEvent.KEYCODE_BACK}")
 //                if (keyCode == KeyEvent.KEYCODE_BACK) {
 //                    if (viewModel.showControl.value) {
-//                        Log.i("PlaybackContent", "call closeControl")
 //                        viewModel.closeControl()
-//                        return@onKeyEvent true
+//                        return@onPreviewKeyEvent true
 //                    }
 //                    if (viewModel.showPanel.value) {
-//                        Log.i("PlaybackContent", "call closePanel")
 //                        viewModel.closePanel()
-//                        return@onKeyEvent true
+//                        return@onPreviewKeyEvent true
 //                    }
-//
 //                }
 //
 //                // 菜单键始终开关配置面板，优先级最高
 //                if (keyCode == KeyEvent.KEYCODE_MENU) {
 //                    viewModel.togglePanel()
-//                    return@onKeyEvent true
+//                    return@onPreviewKeyEvent true
 //                }
 //                if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
 ////                    TODO: 显示 状态
 //                    controller.playPause()
-//                    return@onKeyEvent true
+//                    return@onPreviewKeyEvent true
 //                }
+//                Log.i("APP", "onPreviewKeyEvent: keyCode=${keyCode}, ${KeyEvent.KEYCODE_DPAD_DOWN}")
 //                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+//                    if (viewModel.showPanel.value) {
+//                        return@onPreviewKeyEvent false
+//                    }
 //                    viewModel.toggleControl()
-//                    return@onKeyEvent true
+//                    return@onPreviewKeyEvent true
 //                }
-//                return@onKeyEvent false
-//            })
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
-                val keyCode = event.key.nativeKeyCode
-
-                Log.i("APP", "onPreviewKeyEvent: key=${keyCode} type=${KeyEvent.KEYCODE_BACK}")
-                if (keyCode == KeyEvent.KEYCODE_BACK) {
-                    if (viewModel.showControl.value) {
-                        viewModel.closeControl()
-                        return@onPreviewKeyEvent true
-                    }
-                    if (viewModel.showPanel.value) {
-                        viewModel.closePanel()
-                        return@onPreviewKeyEvent true
-                    }
-                }
-
-                // 菜单键始终开关配置面板，优先级最高
-                if (keyCode == KeyEvent.KEYCODE_MENU) {
-                    viewModel.togglePanel()
-                    return@onPreviewKeyEvent true
-                }
-                if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
-//                    TODO: 显示 状态
-                    controller.playPause()
-                    return@onPreviewKeyEvent true
-                }
-                Log.i("APP", "onPreviewKeyEvent: keyCode=${keyCode}, ${KeyEvent.KEYCODE_DPAD_DOWN}")
-                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    if (viewModel.showPanel.value) {
-                        return@onPreviewKeyEvent false
-                    }
-                    viewModel.toggleControl()
-                    return@onPreviewKeyEvent true
-                }
-                if (viewModel.showControlOrPanel()) {
-                    return@onPreviewKeyEvent false
-                }
-                return@onPreviewKeyEvent when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_CENTER -> {
-                        controller.playPause()
-                        true
-                    }
-//                    快进,快退
-                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        controller.seekBy(currentSettings.seekStepSeconds * 1000L)
-                        true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        if (viewModel.showControlOrPanel()) {
-                            false
-                        }
-                        controller.seekBy(-currentSettings.seekStepSeconds * 1000L)
-                        controlsVisible = true
-                        true
-                    }
-                    else -> false
-                }
-            }
+//                return@onPreviewKeyEvent when (keyCode) {
+//                    KeyEvent.KEYCODE_DPAD_CENTER -> {
+//                        controller.playPause()
+//                        true
+//                    }
+////                    快进,快退
+//                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+//                        controller.seekBy(currentSettings.seekStepSeconds * 1000L)
+//                        true
+//                    }
+//                    KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_DPAD_LEFT -> {
+//                        if (viewModel.showControlOrPanel()) {
+//                            false
+//                        }
+//                        controller.seekBy(-currentSettings.seekStepSeconds * 1000L)
+//                        controlsVisible = true
+//                        true
+//                    }
+//                    else -> false
+//                }
+//            }
     ) {
 //        VideoPlayer(controller = controller, modifier = Modifier.fillMaxSize())
         VideoPlayerNew(viewModel)
-//        CenterToast(viewModel)
+        CenterToast(viewModel)
 
         PlaybackStatusOverlay(
             currentTime = currentTimeText,
@@ -618,7 +649,7 @@ private fun PlaybackContent(
                 onClose = { panelOpen = false },
                 onInteract = { notePanelInteraction() },
                 onSpeed = {
-                    notePanelInteraction()
+//                    notePanelInteraction()
                     viewModel.setSpeed(it)
                 },
                 onSeekStep = { seconds ->
@@ -694,13 +725,13 @@ private fun PlaybackContent(
             },
             onDoubleTap = { handleDoubleTap(it) },
             onLongPressStart = {
-                if (longPressOriginalSpeed.value == null) {
-                    // 保存“长按前的速度”，不是固定的 1.0x。
-                    longPressOriginalSpeed.value = currentSettings.speed
-                    val temp = currentSettings.longPressSpeed
-                    controller.setSpeed(temp)
-                    toast = "临时 ${if (temp == 1.0f) "1x" else "${temp}x"}"
-                }
+//                if (longPressOriginalSpeed.value == null) {
+//                    // 保存“长按前的速度”，不是固定的 1.0x。
+//                    longPressOriginalSpeed.value = currentSettings.speed
+//                    val temp = currentSettings.longPressSpeed
+//                    controller.setSpeed(temp)
+//                    toast = "临时 ${if (temp == 1.0f) "1x" else "${temp}x"}"
+//                }
             },
             onLongPressEnd = {
                 longPressOriginalSpeed.value?.let { original ->
