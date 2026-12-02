@@ -86,7 +86,7 @@ class PlayerController(context: Context) {
     fun bind(view: PlayerView) {
         playerView = view
         view.player = player
-        view.useController = false // 使用自定义覆盖层
+//        view.useController = false // 使用自定义覆盖层
         view.resizeMode = scaleMode.value
         // PlayerView 默认会把 CaptionStyleCompat.DEFAULT 套到字幕上，
         // 而这个默认样式的背景是黑色；这里改成透明背景 + 黑色描边，

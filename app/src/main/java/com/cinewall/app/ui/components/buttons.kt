@@ -2,7 +2,9 @@ package com.cinewall.app.ui.components
 
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -13,12 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
@@ -32,25 +36,37 @@ fun IconBtn(
     onClick: () -> Unit,
     enabled: Boolean = true,
     bgColor: Color ? = null,
+    size: BtnSize = BtnSize.Medium,
+    padding: Dp = 4.dp,
+    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val focused = interactionSource.collectIsFocusedAsState()
+    val btnSize = when (size) {
+        BtnSize.Small -> 36.dp
+        BtnSize.Medium -> 42.dp
+        BtnSize.Large -> 48.dp
+    }
     IconButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = Modifier.tvTouchClick(onClick).indication(
-            interactionSource = interactionSource,
-            ripple(bounded = true, color = Color.White),
-        ),
-        colors = if (bgColor == null) IconButtonDefaults.colors() else IconButtonDefaults.colors(
-            containerColor =  bgColor
+        modifier = modifier.padding(padding).size(btnSize).tvTouchClick(onClick),
+        colors = if (bgColor == null) IconButtonDefaults.colors(
+            focusedContentColor = Color.Red
+        ) else IconButtonDefaults.colors(
+            containerColor =  bgColor,
+//            focusedContentColor = MaterialTheme.colorScheme.surface
         ),
         glow = ButtonDefaults.glow(
             focusedGlow = Glow(Color.Gray, 16.dp),
         ),
     ) {
-        Icon(imageVector = icon, contentDescription=icon.name,
-            modifier = Modifier.size(35.dp), tint = MaterialTheme.colorScheme.onSurface)
+        Icon(imageVector = icon,
+            contentDescription=icon.name,
+//            modifier = Modifier.size(btnSize - padding),
+            tint = if (focused.value) MaterialTheme.colorScheme.surface else LocalContentColor.current
+        )
     }
 }
 

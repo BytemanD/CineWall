@@ -62,6 +62,7 @@ kotlin {
     }
 }
 dependencies {
+    implementation("androidx.compose.foundation:foundation-layout")
     val composeBom = platform("androidx.compose:compose-bom:2024.10.00")
     val tvComposeVersion = "1.0.0"
     val roomVersion = "2.7.0"
@@ -107,9 +108,12 @@ dependencies {
     // ExoPlayer
 //    implementation("com.google.android.exoplayer:exoplayer:$exoVersion")
 //    implementation("com.google.android.exoplayer:extension-okhttp:$exoVersion")
+    // ExoPlayer New
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
     implementation("androidx.media3:media3-ui:1.11.1")
+    implementation("androidx.media3:media3-ui-compose:1.11.1")
+    implementation("androidx.media3:media3-ui-compose-material3:1.11.1")
 
     implementation("com.materialkolor:material-kolor:2.1.1")
 

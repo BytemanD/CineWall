@@ -11,13 +11,15 @@ import com.cinewall.app.ui.player.PlayerController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.annotation.OptIn
-import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.Player
+import com.cinewall.app.model.MediaItem
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration.Companion.milliseconds
 
-//@OptIn(markerClass = UnstableApi.class)
 @OptIn(UnstableApi::class)
 enum class ScaleMode(val label: String, val value: Int) {
     FIT("适应画面", AspectRatioFrameLayout.RESIZE_MODE_FIT),
@@ -32,18 +34,41 @@ enum class ScaleMode(val label: String, val value: Int) {
 class PlayerViewModel(
     val rep: ConfigRepository,
     val controller: PlayerController,
+    val media: MediaItem,
+    val episodes: List<MediaItem> = emptyList(),
 ) : ViewModel()  {
 
+    private val _toastMessage = MutableStateFlow("")
+    val toastMessage = _toastMessage.asStateFlow()
+
+
+    fun cleanToastMessage() {
+        _toastMessage.value = ""
+    }
+
+    private val _rootFocus = MutableStateFlow(FocusRequester())
+    val rootFocus = _rootFocus.asStateFlow()
+
+    private val _controlFocus = MutableStateFlow(FocusRequester())
+    val controlFocus = _controlFocus.asStateFlow()
+    private val _menuFocus = MutableStateFlow(FocusRequester())
+    val menuFocus = _menuFocus.asStateFlow()
+
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying = _isPlaying.asStateFlow()
+
+
     private val _showPanel = MutableStateFlow(false)
-    private val _showControl = MutableStateFlow(false)
+    private val _showControl = MutableStateFlow(true)
 
     val showPanel = _showPanel.asStateFlow()
     val showControl = _showControl.asStateFlow()
 
     fun openPanel() { _showPanel.value = true }
-    fun closePanel() { _showPanel.value = false }
+    fun closePanel() { _showPanel.value = false;
+        rootFocus.value.requestFocus() }
     fun openControl() { _showControl.value = true }
-    fun closeControl() { _showControl.value = false }
+    fun closeControl() { _showControl.value = false; rootFocus.value.requestFocus() }
 
     fun showControlOrPanel(): Boolean {
         return showPanel.value || showControl.value
@@ -65,7 +90,7 @@ class PlayerViewModel(
             closePanel()
         }
     }
-    val _playerSpeedSaved = rep.playbackSpeed.get().stateIn(
+    private val _playerSpeedSaved = rep.playbackSpeed.get().stateIn(
         viewModelScope, SharingStarted.Eagerly, rep.playbackSpeed.default
     )
     val playerSpeeds = ConfigLoader.CONF.player.speeds
@@ -77,6 +102,7 @@ class PlayerViewModel(
         _playerSpeed.value = speed
         controller.setSpeed(speed)
 //        rep.playbackSpeed.set(speed)
+        _toastMessage.value = "播放速度: ${speed}x"
     }
 
     fun cycleSpeed() {
@@ -95,23 +121,46 @@ class PlayerViewModel(
         Log.i("PlayerViewModel", "set scale: ${mode}")
         controller.setScaleMode(mode)
         _playerScale.value = mode
+        _toastMessage.value = "画面: ${mode.label}"
     }
     fun cycleScale() {
         val currentIndex = scaleModes.indexOf(playerScale.value)
         val next = scaleModes[(currentIndex + 1) % scaleModes.size]
         setScale(next)
     }
+
+    fun togglePause() {
+        controller.playPause()
+    }
+
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            _isPlaying.value = isPlaying
+        }
+    }
+    init {
+        controller.player.addListener(playerListener)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        controller.player.removeListener(playerListener)
+    }
 }
 
 
 class PlayerViewModelFactory(
     private val configRepository: ConfigRepository,
-    private val controller: PlayerController
+    private val controller: PlayerController,
+    private val media: MediaItem,
+    private val episodes: List<MediaItem> = emptyList(),
+
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(PlayerViewModel::class.java)) {
-            return PlayerViewModel(configRepository, controller) as T
+            return PlayerViewModel(configRepository, controller, media,
+                episodes=episodes) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

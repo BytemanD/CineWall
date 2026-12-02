@@ -8,8 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,8 +33,11 @@ import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
+import com.cinewall.app.ui.components.BtnSize
+import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.EmptyLibraryState
 import com.cinewall.app.ui.components.HeroCarousel
+import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.MediaShelf
 import com.cinewall.app.ui.viewmodels.HomeViewModel
 import com.cinewall.app.utils.aggregateForDisplay

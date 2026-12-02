@@ -1,7 +1,14 @@
 package com.cinewall.app.ui.components
 
+import android.util.Log
+import android.view.KeyEvent
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
@@ -14,5 +21,31 @@ import androidx.compose.ui.input.pointer.pointerInput
 fun Modifier.tvTouchClick(onClick: () -> Unit): Modifier = this.then(
     Modifier.pointerInput(onClick) {
         detectTapGestures(onTap = { onClick() })
+    }
+)
+
+// 处理 返回按键
+fun Modifier.bindBackKeyEvent(onClick: () -> Unit): Modifier = this.then(
+    this.onKeyEvent { event ->
+        Log.i("APP", "onPreviewKeyEvent: key=${event.key} type=${event.type}")
+        if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+        val keyCode = event.key.nativeKeyCode
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            onClick()
+            return@onKeyEvent true
+        }
+        return@onKeyEvent false
+    }
+)
+
+fun Modifier.bindKeyEvents(actions: Map<Int, () -> Unit>): Modifier = this.then(
+    this.onKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onKeyEvent true
+        val keyCode = event.key.nativeKeyCode
+        if (actions.containsKey(keyCode)) {
+            actions[keyCode]?.let { it() };
+            return@onKeyEvent true
+        }
+        return@onKeyEvent false
     }
 )

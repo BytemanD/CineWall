@@ -70,7 +70,7 @@ fun SelectableRow(
                 ),
                 glow = FilterChipDefaults.glow(
                     focusedGlow = Glow(
-                        elevationColor = color.copy(alpha = 0.3f),
+                        elevationColor = Color.Gray,
                         elevation = 16.dp
                     ),
                 ),

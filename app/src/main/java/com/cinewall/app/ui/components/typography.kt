@@ -36,12 +36,13 @@ fun Content(content: String, style: TextStyle,
 }
 
 @Composable
-fun TitleText(content: String, maxLines : Int = 1, size: TextSize = TextSize.Medium) {
+fun TitleText(content: String, maxLines : Int = 1, size: TextSize = TextSize.Medium,
+              color: Color ? = null) {
     Content(content, style = when (size) {
         TextSize.Large -> MaterialTheme.typography.titleLarge
         TextSize.Medium -> MaterialTheme.typography.titleMedium
         TextSize.Small -> MaterialTheme.typography.titleSmall
-    }, maxLines = maxLines)
+    }, maxLines = maxLines, color=color)
 }
 
 @Composable

@@ -7,6 +7,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -32,10 +34,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +88,18 @@ import com.cinewall.app.ui.viewmodels.PlayerViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
+import com.cinewall.app.ui.components.IconBtn
+import com.cinewall.app.ui.components.LabelText
+import com.cinewall.app.ui.components.TextSize
+import com.cinewall.app.ui.components.bindBackKeyEvent
+import com.cinewall.app.ui.components.bindKeyEvents
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.to
 
 /** 播放器里统一使用的倍速档位和画面比例档位。 */
 //val PLAYBACK_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
@@ -275,7 +295,7 @@ fun AdjustmentHud(info: AdjustmentInfo?, modifier: Modifier = Modifier) {
     val icon = if (info.kind == AdjustmentKind.BRIGHTNESS) {
         Icons.Filled.WbSunny
     } else {
-        Icons.Filled.VolumeUp
+        Icons.AutoMirrored.Filled.VolumeUp
     }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
@@ -336,7 +356,7 @@ fun GlassButton(
 
 /** 进度条下方的透明快捷按钮，平时不抢画面，聚焦时才高亮。 */
 @Composable
-private fun TransparentQuickButton(label: String, onClick: () -> Unit) {
+fun TransparentQuickButton(label: String, onClick: () -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     Button(
         onClick = onClick,
@@ -354,32 +374,6 @@ private fun TransparentQuickButton(label: String, onClick: () -> Unit) {
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White)
-    }
-}
-
-/** 纯图标的半透明按钮，用于左上角返回与右上角配置入口。 */
-@Composable
-private fun GlassIconButton(
-    imageVector: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val primary = MaterialTheme.colorScheme.primary
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.tvTouchClick(onClick),
-        colors = IconButtonDefaults.colors(
-            containerColor = Color.Black.copy(alpha = 0.45f),
-            contentColor = Color.White,
-            focusedContainerColor = primary.copy(alpha = 0.88f),
-            focusedContentColor = onColor(primary),
-            pressedContainerColor = primary.copy(alpha = 0.72f),
-            pressedContentColor = onColor(primary)
-        ),
-        glow = ButtonDefaults.glow(focusedGlow = Glow(primary.copy(alpha = 0.45f), 12.dp))
-    ) {
-        Icon(imageVector = imageVector, contentDescription = contentDescription)
     }
 }
 
@@ -401,171 +395,68 @@ fun SeekHud(text: String, modifier: Modifier = Modifier) {
 }
 
 /** 控制条 + 底部快捷操作栏。 */
+@OptIn(UnstableApi::class)
 @Composable
-fun PlayerControls(
-    title: String,
-    fileName: String,
-    position: Long,
-    duration: Long,
-    isPlaying: Boolean,
-    speed: Float,
-//    scaleMode: ScaleMode,
-    brightness: Float,
-    volume: Float,
-    toast: String,
-    onBack: () -> Unit,
-    onTogglePlay: () -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
-    onOpenPanel: () -> Unit,
-//    onCycleSpeed: () -> Unit,
-//    onCycleScale: () -> Unit,
-    episodes: List<EpisodeOption>,
-    onOpenEpisodes: () -> Unit,
-    onSeekFraction: (Float) -> Unit,
-    onKeySeek: (Long) -> Unit,
-    viewModel: PlayerViewModel,
-    modifier: Modifier = Modifier
-) {
-
-    val rootFocus = remember { FocusRequester() }
+fun BottomControls(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
-//        if (visible) {
-//        }
-        Log.i("APP", "controls visible")
-        rootFocus.requestFocus()
-        Log.i("KEY", "controls requestFocus 已调用")
+        withFrameNanos {
+            Log.i("BottomControls", "controls visible")
+            viewModel.controlFocus.value.requestFocus()
+            Log.i("BottomControls", "controls requestFocus 已调用")
+        }
     }
-
-    Box(modifier
-        .fillMaxSize()
-//        .focusRequester(rootFocus)
-//        .focusable()
-        .onFocusChanged {
-            Log.i("APP", "controls isFocused=${it.isFocused} hasFocus=${it.hasFocus}")
-        }) {
-        // 顶部渐变遮罩
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Black.copy(alpha = 0.78f),
-                            Color.Transparent
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .bindBackKeyEvent { viewModel.closeControl() }
+//            .bindKeyEvents(mapOf(
+//                KeyEvent.KEYCODE_BACK to { viewModel.closeControl() },
+//                KeyEvent.KEYCODE_DPAD_UP to {  }
+//            ))
+    ) {
+        Column(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter),) {
+            ProcessBar(viewModel)
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {}
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Row(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBtn(
+                            Icons.Filled.SkipPrevious,
+                            {  }
                         )
-                    )
-                )
-        )
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .padding(28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, "返回", onBack)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                // 剧集在标题下方显示当前文件名，方便确认具体是哪一集。
-                if (episodes.isNotEmpty() && fileName.isNotBlank()) {
-                    Text(
-                        fileName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            GlassIconButton(Icons.Filled.Settings, "播放设置", onOpenPanel)
-        }
-
-        // 底部渐变遮罩 + 进度条 + 快捷按钮
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.85f)
+                        IconBtn(
+                            if (!viewModel.isPlaying.collectAsState().value) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            { viewModel.togglePause() },
+                            modifier = Modifier.focusRequester(viewModel.controlFocus.collectAsState().value)
+//                                .focusable()
                         )
-                    )
-                )
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${formatTime(position)} / ${formatTime(duration)}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White
-                )
-                Spacer(Modifier.width(12.dp))
-            }
-
-            SeekBar(
-                position = position,
-                duration = duration,
-                onSeekFraction = onSeekFraction,
-                onKeySeek = onKeySeek,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusGroup(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                GlassButton(
-                    if (isPlaying) "❚❚ 暂停" else "▶ 播放",
-                    onTogglePlay,
-                    modifier.focusRequester(focusRequester = rootFocus)
-                )
-                GlassButton("⏮ 上一集", onPrevious)
-                GlassButton("⏭ 下一集", onNext)
-                if (episodes.isNotEmpty()) {
-                    GlassButton("剧集", onOpenEpisodes)
+                        IconBtn(
+                            Icons.Filled.SkipNext,
+                            {  }
+                        )
+                        IconBtn(Icons.AutoMirrored.Filled.PlaylistPlay, {})
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                // 透明快捷按钮放在同一行右侧：同一个按钮循环切换倍速 / 画面比例。
-                TransparentQuickButton("${viewModel.playerSpeed.collectAsState().value}x") { viewModel.cycleSpeed() }
-                TransparentQuickButton(viewModel.playerScale.collectAsState().value.label) { viewModel.cycleScale() }
-            }
-        }
-
-        if (toast.isNotBlank()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.Black.copy(alpha = 0.7f))
-                    .padding(horizontal = 28.dp, vertical = 14.dp)
-            ) {
-                Text(toast, style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    Row(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TransparentQuickButton("${viewModel.playerSpeed.collectAsState().value}x") { viewModel.cycleSpeed() }
+                        TransparentQuickButton(viewModel.playerScale.collectAsState().value.label) { viewModel.cycleScale() }
+                    }
+                }
             }
         }
     }
 }
+
 
 /** 剧集列表弹层：点击某一集直接切换播放。 */
 @Composable
@@ -622,63 +513,47 @@ fun EpisodePickerDialog(
 }
 
 /** 可点击/拖动，也支持遥控器左右键快进退的进度条（高度减半）。 */
+@OptIn(UnstableApi::class)
 @Composable
-private fun SeekBar(
-    position: Long,
-    duration: Long,
-    onSeekFraction: (Float) -> Unit,
-    onKeySeek: (Long) -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun ProcessBar(viewModel: PlayerViewModel) {
+    val progressState = rememberProgressStateWithTickInterval(
+        player = viewModel.controller.player,
+        tickIntervalMs = 500L // 每 500ms 更新一次进度
+    )
+    val duration = progressState.durationMs
+    val position = progressState.currentPositionMs
+
     val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    Box(
-        modifier = modifier
-            .height(13.dp)
-            .clip(RoundedCornerShape(7.dp))
-            .background(Color.White.copy(alpha = 0.24f))
-            .focusable()
-            .onKeyEvent { event ->
-                if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
-                when (event.key.keyCode.toInt()) {
-                    KeyEvent.KEYCODE_DPAD_LEFT -> {
-                        onKeySeek(-5000L); true
-                    }
-
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                        onKeySeek(5000L); true
-                    }
-
-                    else -> false
-                }
-            }
-            .pointerInput(duration) {
-                detectDragGestures(
-                    onDragStart = {
-                        onSeekFraction(
-                            (it.x / size.width.toFloat()).coerceIn(
-                                0f,
-                                1f
-                            )
-                        )
-                    },
-                    onDrag = { change, _ ->
-                        onSeekFraction((change.position.x / size.width.toFloat()).coerceIn(0f, 1f))
-                    }
-                )
-            }
+    Row(Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.primary)
+        Box(Modifier.width(50.dp), contentAlignment = Alignment.CenterStart) {
+            LabelText(
+                formatTime(progressState.currentPositionMs),
+                Modifier.width(50.dp),
+                color = Color.White
+            )
+        }
+        LinearProgressIndicator(
+            progress = { fraction },
+            strokeCap = StrokeCap.Butt,
+            drawStopIndicator = {},
+            modifier = Modifier.weight(1f).height(8.dp),
+            color = MaterialTheme.colorScheme.primary,
         )
+        Box(Modifier.width(50.dp), contentAlignment = Alignment.CenterEnd) {
+            LabelText(
+                formatTime(progressState.durationMs),
+                color = Color.White
+            )
+        }
     }
 }
 
 /** 右侧滑出的配置面板，按「播放 / 画面声音 / 字幕音轨」三个 Tab 分类。 */
 @Composable
-fun SettingsPanel(
+fun SettingsMenu(
     settings: PlaybackSettings,
     onUpdateSettings:  ((PlaybackSettings) -> PlaybackSettings) -> Unit,
     textTracks: List<TrackOption>,
@@ -705,23 +580,22 @@ fun SettingsPanel(
 ) {
     val tabTitles = listOf("播放", "画面声音", "字幕", "音轨")
     var selectedTab by remember { mutableIntStateOf(0) }
-
-    val rootFocus = remember { FocusRequester() }
-
     LaunchedEffect(Unit) {
-        rootFocus.requestFocus()
-        Log.i("SettingsPanel", "rootFocus requestFocus")
+        withFrameNanos {
+            viewModel.menuFocus.value.requestFocus()
+            Log.i("SettingsPanel", "rootFocus requestFocus")
+        }
     }
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Transparent)
+            .bindBackKeyEvent { viewModel.togglePanel() }
             .pointerInput(Unit) {
                 Log.i("PLAYER", "panel pointer")
                 detectTapGestures { offset ->
                     val panelEdgeX = size.width - 460.dp.toPx();
                     Log.i("PLAYER", "panel pointer ${offset.x}, ${panelEdgeX}")
-                    // 点击面板左侧（面板外区域）即关闭。
                     if (offset.x < panelEdgeX) onClose()
                 }
             },
@@ -729,35 +603,22 @@ fun SettingsPanel(
     ) {
         Box(Modifier.matchParentSize()){}
             Column(
-                modifier = Modifier
+                Modifier
                     .fillMaxHeight()
                     .width(460.dp)
-                    .background(
-                        Color.Black.copy(alpha = 0.5f)
-                    )
-//                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                ,
-//                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .background(Color.Black.copy(alpha = 0.5f)),
             ) {
-//                DefaultBtn(
-//                    {
-//                        GlobalSnackBar.show("xxxxxxx")
-//                    },
-//                    modifier = Modifier.fillMaxWidth().focusRequester(rootFocus).focusable(),
-//                    label = "Test"
-//                )
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .background(Color.Black)
-                        .padding(top = 8.dp, bottom = 4.dp)
-                        .focusRequester(rootFocus)
-                        .focusable(),
+                        .padding(top = 8.dp, bottom = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     SelectableRow(
                         tabTitles,
                         { index -> selectedTab = index },
+                        modifier = Modifier.focusRequester(viewModel.menuFocus.collectAsState().value),
                         selected = selectedTab,
                         circle = false,
                     )
@@ -1009,5 +870,30 @@ fun formatTime(ms: Long): String {
         String.format("%d:%02d:%02d", hours, minutes, seconds)
     } else {
         String.format("%02d:%02d", minutes, seconds)
+    }
+}
+
+
+@Composable
+fun CenterToast(viewModel: PlayerViewModel, durationMs: Long = 2000L) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(verticalArrangement = Arrangement.Center) {
+            if (!viewModel.isPlaying.collectAsState().value) {
+                Box(
+                    modifier = Modifier
+                        .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Filled.Pause, contentDescription = "", tint = Color.White)
+                }
+            }
+            if (viewModel.toastMessage.collectAsState().value.isNotEmpty()) {
+                Text(viewModel.toastMessage.collectAsState().value, color = Color.White)
+                LaunchedEffect(Unit) {
+                    delay(durationMs.milliseconds)
+                    viewModel.cleanToastMessage()
+                }
+            }
+        }
     }
 }
