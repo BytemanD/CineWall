@@ -28,44 +28,44 @@ fun ConfirmDialog(
     confirmLabel: String = "确认",
     dismissLabel: String = "取消",
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.5f),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.error,
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(24.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Spacer(Modifier.weight(1f))
                     SecondaryTvButton(
                         label = dismissLabel,
                         onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.width(12.dp))
                     PrimaryTvButton(
                         label = confirmLabel,
                         onClick = onConfirm,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
                     )
                 }
             }

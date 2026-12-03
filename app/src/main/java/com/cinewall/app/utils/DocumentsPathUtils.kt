@@ -10,7 +10,10 @@ import android.webkit.MimeTypeMap
 
 /** SAF Uri 路径辅助：尽力将文档树 Uri 转为文件路径（Android 10+ 通常返回 null，此时走 MediaStore 兜底） */
 object DocumentsPathUtils {
-    fun getPath(context: Context, uri: Uri): String? {
+    fun getPath(
+        context: Context,
+        uri: Uri,
+    ): String? {
         return when {
             DocumentsContract.isDocumentUri(context, uri) -> getDocumentPath(context, uri)
             uri.scheme == "content" -> getContentPath(context, uri)
@@ -19,7 +22,10 @@ object DocumentsPathUtils {
         }
     }
 
-    private fun getDocumentPath(context: Context, uri: Uri): String? {
+    private fun getDocumentPath(
+        context: Context,
+        uri: Uri,
+    ): String? {
         val docId = DocumentsContract.getDocumentId(uri)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             val authority = uri.authority ?: return null
@@ -30,15 +36,19 @@ object DocumentsPathUtils {
                         val path = split[1]
                         java.io.File(
                             context.getExternalFilesDir(null)?.parentFile?.parentFile,
-                            path
+                            path,
                         )?.absolutePath
-                    } else null
+                    } else {
+                        null
+                    }
                 }
                 "com.android.providers.downloads.documents" == authority -> {
                     val id = docId.toLongOrNull() ?: return null
-                    val contentUri = android.content.ContentUris.withAppendedId(
-                        Uri.parse("content://downloads/public_downloads"), id
-                    )
+                    val contentUri =
+                        android.content.ContentUris.withAppendedId(
+                            Uri.parse("content://downloads/public_downloads"),
+                            id,
+                        )
                     getDataColumn(context, contentUri, null, null)
                 }
                 "com.android.providers.media.documents" == authority -> {
@@ -46,12 +56,13 @@ object DocumentsPathUtils {
                     if (split.size < 2) return null
                     val type = split[0]
                     val id = split[1]
-                    val collection = when {
-                        "image" == type -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                        "video" == type -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                        "audio" == type -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-                        else -> null
-                    } ?: return null
+                    val collection =
+                        when {
+                            "image" == type -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                            "video" == type -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                            "audio" == type -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                            else -> null
+                        } ?: return null
                     getDataColumn(context, collection, "_id=?", arrayOf(id))
                 }
                 else -> null
@@ -60,7 +71,10 @@ object DocumentsPathUtils {
         return null
     }
 
-    private fun getContentPath(context: Context, uri: Uri): String? {
+    private fun getContentPath(
+        context: Context,
+        uri: Uri,
+    ): String? {
         val projection = arrayOf(MediaStore.MediaColumns.DATA)
         var cursor: Cursor? = null
         return try {
@@ -68,7 +82,9 @@ object DocumentsPathUtils {
             val columnIndex = cursor?.getColumnIndex(MediaStore.MediaColumns.DATA) ?: -1
             if (cursor != null && columnIndex >= 0 && cursor.moveToFirst()) {
                 cursor.getString(columnIndex)
-            } else null
+            } else {
+                null
+            }
         } finally {
             cursor?.close()
         }
@@ -78,7 +94,7 @@ object DocumentsPathUtils {
         context: Context,
         uri: Uri,
         selection: String?,
-        selectionArgs: Array<String>?
+        selectionArgs: Array<String>?,
     ): String? {
         val projection = arrayOf(MediaStore.MediaColumns.DATA)
         var cursor: Cursor? = null
@@ -87,17 +103,21 @@ object DocumentsPathUtils {
             val columnIndex = cursor?.getColumnIndex(MediaStore.MediaColumns.DATA) ?: -1
             if (cursor != null && columnIndex >= 0 && cursor.moveToFirst()) {
                 cursor.getString(columnIndex)
-            } else null
+            } else {
+                null
+            }
         } finally {
             cursor?.close()
         }
     }
 
-    fun isVideoMimeType(context: Context, uri: Uri): Boolean {
+    fun isVideoMimeType(
+        context: Context,
+        uri: Uri,
+    ): Boolean {
         val type = context.contentResolver.getType(uri) ?: return false
         return type.startsWith("video/")
     }
 
-    fun getExtension(fileName: String): String =
-        MimeTypeMap.getFileExtensionFromUrl(fileName)
+    fun getExtension(fileName: String): String = MimeTypeMap.getFileExtensionFromUrl(fileName)
 }

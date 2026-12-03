@@ -12,27 +12,27 @@ import okhttp3.OkHttpClient
  * TMDb 等其他域名保持默认请求。
  */
 class CineWallApplication : Application(), ImageLoaderFactory {
-
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .okHttpClient {
-            OkHttpClient.Builder()
-                .addInterceptor { chain ->
-                    val request = chain.request()
-                    val host = request.url.host
-                    if (host.equals("doubanio.com", ignoreCase = true) ||
-                        host.endsWith(".doubanio.com", ignoreCase = true)
-                    ) {
-                        chain.proceed(
-                            request.newBuilder()
-                                .header("Referer", "https://www.douban.com/")
-                                .header("User-Agent", "Mozilla/5.0")
-                                .build()
-                        )
-                    } else {
-                        chain.proceed(request)
+    override fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(this)
+            .okHttpClient {
+                OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val request = chain.request()
+                        val host = request.url.host
+                        if (host.equals("doubanio.com", ignoreCase = true) ||
+                            host.endsWith(".doubanio.com", ignoreCase = true)
+                        ) {
+                            chain.proceed(
+                                request.newBuilder()
+                                    .header("Referer", "https://www.douban.com/")
+                                    .header("User-Agent", "Mozilla/5.0")
+                                    .build(),
+                            )
+                        } else {
+                            chain.proceed(request)
+                        }
                     }
-                }
-                .build()
-        }
-        .build()
+                    .build()
+            }
+            .build()
 }

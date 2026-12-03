@@ -15,7 +15,6 @@ interface TvSeasonDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: TvSeason)
 
-
     @Query("SELECT * FROM media_seasons WHERE mediaId = :id")
     fun getByMediaId(id: String): Flow<List<TvSeason>>
 

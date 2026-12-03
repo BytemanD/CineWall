@@ -1,5 +1,6 @@
 package com.cinewall.app.ui.components
 
+import android.icu.text.CaseMap
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -12,12 +13,12 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonColors
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.IconButton
@@ -27,7 +28,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
 enum class BtnSize {
-    Large, Medium, Small
+    Large,
+    Medium,
+    Small,
 }
 
 @Composable
@@ -35,37 +38,45 @@ fun IconBtn(
     icon: ImageVector,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    bgColor: Color ? = null,
+    bgColor: Color? = null,
     size: BtnSize = BtnSize.Medium,
     padding: Dp = 4.dp,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused = interactionSource.collectIsFocusedAsState()
-    val btnSize = when (size) {
-        BtnSize.Small -> 36.dp
-        BtnSize.Medium -> 42.dp
-        BtnSize.Large -> 48.dp
-    }
+    val btnSize =
+        when (size) {
+            BtnSize.Small -> 36.dp
+            BtnSize.Medium -> 42.dp
+            BtnSize.Large -> 48.dp
+        }
     IconButton(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier.padding(padding).size(btnSize).tvTouchClick(onClick),
-        colors = if (bgColor == null) IconButtonDefaults.colors(
-            focusedContentColor = Color.Red
-        ) else IconButtonDefaults.colors(
-            containerColor =  bgColor,
+        colors =
+            if (bgColor == null) {
+                IconButtonDefaults.colors(
+                    focusedContentColor = Color.Red,
+                )
+            } else {
+                IconButtonDefaults.colors(
+                    containerColor = bgColor,
 //            focusedContentColor = MaterialTheme.colorScheme.surface
-        ),
-        glow = ButtonDefaults.glow(
-            focusedGlow = Glow(Color.Gray, 16.dp),
-        ),
+                )
+            },
+        glow =
+            ButtonDefaults.glow(
+                focusedGlow = Glow(Color.Gray, 16.dp),
+            ),
     ) {
-        Icon(imageVector = icon,
-            contentDescription=icon.name,
+        Icon(
+            imageVector = icon,
+            contentDescription = icon.name,
 //            modifier = Modifier.size(btnSize - padding),
-            tint = if (focused.value) MaterialTheme.colorScheme.surface else LocalContentColor.current
+            tint = if (focused.value) MaterialTheme.colorScheme.surface else LocalContentColor.current,
         )
     }
 }
@@ -77,29 +88,34 @@ fun DefaultBtn(
     label: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    bgColor: Color? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     if (icon != null && label == null) {
-        return IconBtn(icon, onClick, enabled=enabled);
+        return IconBtn(icon, onClick, enabled = enabled)
     }
+    val focused = interactionSource.collectIsFocusedAsState().value
+
     Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = modifier.tvTouchClick(onClick).indication(
-            interactionSource = interactionSource,
-            ripple(bounded = true, color = Color.White),
-        ),
+        modifier = modifier.tvTouchClick(onClick)
+//            .indication(interactionSource = interactionSource, ripple(bounded = true, color = Color.White),
+//        )
+    ,
         glow = ButtonDefaults.glow(
-            focusedGlow = Glow(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), 16.dp)
+            focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp),
         ),
+        colors = if (bgColor != null) ButtonDefaults.colors(containerColor = bgColor) else ButtonDefaults.colors()
     ) {
         if (icon != null) {
-            Icon(imageVector = icon, contentDescription=icon.name, tint = MaterialTheme.colorScheme.onSurface)
+            Icon(imageVector = icon, contentDescription = icon.name,
+                tint = LocalContentColor.current)
             Spacer(Modifier.width(4.dp))
         }
         if (label != null) {
-            Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            TitleText(label)
         }
     }
 }

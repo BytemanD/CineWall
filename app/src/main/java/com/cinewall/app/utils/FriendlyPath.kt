@@ -25,25 +25,28 @@ object FriendlyPath {
             val separator = docId.indexOf(':')
             val volume = if (separator > 0) docId.substring(0, separator) else "primary"
             val path = if (separator > 0) docId.substring(separator + 1) else docId
-            val root = when {
-                volume.equals("primary", ignoreCase = true) -> "本地磁盘"
-                volume.startsWith("raw", ignoreCase = true) -> "本地磁盘"
-                else -> "U盘"
-            }
+            val root =
+                when {
+                    volume.equals("primary", ignoreCase = true) -> "本地磁盘"
+                    volume.startsWith("raw", ignoreCase = true) -> "本地磁盘"
+                    else -> "U盘"
+                }
             val cleanPath = path.trimStart('/')
             return if (cleanPath.isBlank()) root else "$root:/$cleanPath"
         }
 
         // 兜底：手动解码最后一段
-        val decoded = runCatching {
-            URLDecoder.decode(uri.lastPathSegment ?: uriString, "UTF-8")
-        }.getOrDefault(uriString)
-        val root = when (uri.authority) {
-            "com.android.externalstorage.documents" -> "本地磁盘"
-            "com.android.providers.downloads.documents" -> "下载目录"
-            null -> "本地磁盘"
-            else -> "外部目录"
-        }
+        val decoded =
+            runCatching {
+                URLDecoder.decode(uri.lastPathSegment ?: uriString, "UTF-8")
+            }.getOrDefault(uriString)
+        val root =
+            when (uri.authority) {
+                "com.android.externalstorage.documents" -> "本地磁盘"
+                "com.android.providers.downloads.documents" -> "下载目录"
+                null -> "本地磁盘"
+                else -> "外部目录"
+            }
         return if (decoded.isBlank()) root else "$root:/$decoded"
     }
 }

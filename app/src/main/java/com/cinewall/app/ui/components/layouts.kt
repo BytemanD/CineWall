@@ -9,13 +9,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SpacedRow(modifier: Modifier = Modifier, space: Int = 8,
-              verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
-              content: @Composable RowScope.() -> Unit,) {
-    Row (
-        modifier=modifier,
+fun SpacedRow(
+    modifier: Modifier = Modifier,
+    space: Int = 8,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(space.dp),
         verticalAlignment = verticalAlignment,
-        content=content,
+        content = content,
     )
 }

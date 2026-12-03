@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.DocumentsContract
 
 /** 文件夹选择助手：基于 SAF (Storage Access Framework) 选择本地/U盘目录 */
 object FolderPicker {
@@ -14,9 +13,10 @@ object FolderPicker {
 
     /** 启动目录选择器（ActivityResultContracts.OpenDocumentTree 替代方案） */
     fun pickFolder(activity: Activity) {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addCategory(Intent.CATEGORY_DEFAULT)
-        }
+        val intent =
+            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
         activity.startActivityForResult(intent, REQUEST_PICK_FOLDER)
     }
 
@@ -27,7 +27,10 @@ object FolderPicker {
      * FLAG_GRANT_PERSISTABLE_URI_PERMISSION 是签发 Intent 时使用的（0x40），
      * 传给这里会抛 SecurityException: request flags 0x43, but only 0x3 are allowed。
      */
-    fun persistUriPermission(context: Context, uri: Uri) {
+    fun persistUriPermission(
+        context: Context,
+        uri: Uri,
+    ) {
         val resolver: ContentResolver = context.contentResolver
         val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
         val write = Intent.FLAG_GRANT_WRITE_URI_PERMISSION

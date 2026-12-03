@@ -4,19 +4,19 @@ import android.content.Context
 import android.graphics.Color
 import android.util.Log
 import androidx.annotation.OptIn
-import com.cinewall.app.ui.viewmodels.ScaleMode
 import androidx.media3.common.C
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
-import androidx.media3.common.Tracks
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import com.cinewall.app.ui.viewmodels.ScaleMode
 
 /** 一条可选轨道（字幕/音轨） */
 data class TrackOption(
@@ -24,7 +24,7 @@ data class TrackOption(
     val label: String,
     val groupIndex: Int = -1,
     val trackIndex: Int = -1,
-    val selected: Boolean = false
+    val selected: Boolean = false,
 )
 
 /**
@@ -33,7 +33,6 @@ data class TrackOption(
  */
 @OptIn(UnstableApi::class)
 class PlayerController(context: Context) {
-
     val player: ExoPlayer = ExoPlayer.Builder(context).build()
     var playerView: PlayerView? = null
         private set
@@ -50,33 +49,40 @@ class PlayerController(context: Context) {
     private var textTrackManuallySelected = false
     private var autoSelectingTextTrack = false
 
-    private val listener = object : Player.Listener {
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED && autoNext) onEnded()
-        }
+    private val listener =
+        object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && autoNext) onEnded()
+            }
 
-        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-            if (rememberSpeed) onSpeedChanged(playbackParameters.speed)
-        }
+            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                if (rememberSpeed) onSpeedChanged(playbackParameters.speed)
+            }
 
-        override fun onTracksChanged(tracks: Tracks) {
-            if (!textTrackManuallySelected) autoSelectPreferredTextTrack(tracks)
+            override fun onTracksChanged(tracks: Tracks) {
+                if (!textTrackManuallySelected) autoSelectPreferredTextTrack(tracks)
+            }
         }
-    }
 
     init {
         player.addListener(listener)
     }
 
-    fun prepare(mediaItem: MediaItem, speed: Float, mode: ScaleMode, startPositionMs: Long = 0L) {
+    fun prepare(
+        mediaItem: MediaItem,
+        speed: Float,
+        mode: ScaleMode,
+        startPositionMs: Long = 0L,
+    ) {
         scaleMode = mode
         textTrackManuallySelected = false
 //        playerView?.setResizeMode(mode.value)
         playerView?.resizeMode = mode.value
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            .build()
+        player.trackSelectionParameters =
+            player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .build()
         player.setMediaItem(mediaItem, startPositionMs.coerceAtLeast(0L))
         player.playbackParameters = PlaybackParameters(speed.coerceIn(0.5f, 3.0f))
         player.prepare()
@@ -98,8 +104,8 @@ class PlayerController(context: Context) {
                 Color.TRANSPARENT,
                 CaptionStyleCompat.EDGE_TYPE_OUTLINE,
                 Color.BLACK,
-                null
-            )
+                null,
+            ),
         )
     }
 
@@ -142,51 +148,57 @@ class PlayerController(context: Context) {
     fun setSpeed(speed: Float) {
         val value = speed.coerceIn(0.5f, 3.0f)
         player.playbackParameters = PlaybackParameters(value)
-        Log.i("Player", " ${player.hashCode()} set speed: ${value}")
+        Log.i("Player", " ${player.hashCode()} set speed: $value")
     }
 
     /** 列出指定类型（字幕/音轨）的可选项，第一项固定为“关闭/默认”。 */
     fun trackOptions(type: Int): List<TrackOption> {
         val options = mutableListOf<TrackOption>()
-        options += if (type == C.TRACK_TYPE_TEXT) {
-            TrackOption(key = "off", label = "关闭字幕", selected = !player.currentTracks.isTypeSelected(type))
-        } else {
-            TrackOption(key = "default", label = "默认音轨", selected = !hasOverride(type))
-        }
+        options +=
+            if (type == C.TRACK_TYPE_TEXT) {
+                TrackOption(key = "off", label = "关闭字幕", selected = !player.currentTracks.isTypeSelected(type))
+            } else {
+                TrackOption(key = "default", label = "默认音轨", selected = !hasOverride(type))
+            }
         player.currentTracks.groups.forEachIndexed { groupIndex, group ->
             if (group.type != type) return@forEachIndexed
             for (i in 0 until group.length) {
                 if (!group.isTrackSupported(i)) continue
                 val format = group.getTrackFormat(i)
-                val base = format.label?.takeIf { it.isNotBlank() }
-                    ?: format.language?.takeIf { it.isNotBlank() && it != "und" }
-                    ?: "轨道 ${i + 1}"
-                val detail = when (type) {
-                    C.TRACK_TYPE_AUDIO -> {
-                        val parts = mutableListOf<String>()
-                        if (format.channelCount > 0) parts += "${format.channelCount}ch"
-                        if (format.bitrate > 0) parts += "${format.bitrate / 1000}kbps"
-                        if (parts.isEmpty()) "" else " (${parts.joinToString(" ")})"
+                val base =
+                    format.label?.takeIf { it.isNotBlank() }
+                        ?: format.language?.takeIf { it.isNotBlank() && it != "und" }
+                        ?: "轨道 ${i + 1}"
+                val detail =
+                    when (type) {
+                        C.TRACK_TYPE_AUDIO -> {
+                            val parts = mutableListOf<String>()
+                            if (format.channelCount > 0) parts += "${format.channelCount}ch"
+                            if (format.bitrate > 0) parts += "${format.bitrate / 1000}kbps"
+                            if (parts.isEmpty()) "" else " (${parts.joinToString(" ")})"
+                        }
+                        C.TRACK_TYPE_TEXT -> format.language?.takeIf { it.isNotBlank() && it != "und" }?.let { " · $it" } ?: ""
+                        else -> ""
                     }
-                    C.TRACK_TYPE_TEXT -> format.language?.takeIf { it.isNotBlank() && it != "und" }?.let { " · $it" } ?: ""
-                    else -> ""
-                }
-                options += TrackOption(
-                    key = "$groupIndex:$i",
-                    label = base + detail,
-                    groupIndex = groupIndex,
-                    trackIndex = i,
-                    selected = group.isTrackSelected(i)
-                )
+                options +=
+                    TrackOption(
+                        key = "$groupIndex:$i",
+                        label = base + detail,
+                        groupIndex = groupIndex,
+                        trackIndex = i,
+                        selected = group.isTrackSelected(i),
+                    )
             }
         }
         return options
     }
 
-    private fun hasOverride(type: Int): Boolean =
-        player.trackSelectionParameters.overrides.values.any { it.type == type }
+    private fun hasOverride(type: Int): Boolean = player.trackSelectionParameters.overrides.values.any { it.type == type }
 
-    fun selectTrack(type: Int, option: TrackOption) {
+    fun selectTrack(
+        type: Int,
+        option: TrackOption,
+    ) {
         if (type == C.TRACK_TYPE_TEXT) textTrackManuallySelected = true
         val builder = player.trackSelectionParameters.buildUpon()
         when (option.key) {
@@ -236,20 +248,22 @@ class PlayerController(context: Context) {
                 }
             }
             val group = bestGroup ?: return
-            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                .setOverrideForType(TrackSelectionOverride(group, bestIndex))
-                .build()
+            player.trackSelectionParameters =
+                player.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                    .setOverrideForType(TrackSelectionOverride(group, bestIndex))
+                    .build()
         } finally {
             autoSelectingTextTrack = false
         }
     }
 
     private fun textTrackLanguageRank(format: Format): Int {
-        val raw = listOfNotNull(
-            format.language?.takeIf { it.isNotBlank() },
-            format.label?.takeIf { it.isNotBlank() }
-        ).joinToString(" ") { it.lowercase() }
+        val raw =
+            listOfNotNull(
+                format.language?.takeIf { it.isNotBlank() },
+                format.label?.takeIf { it.isNotBlank() },
+            ).joinToString(" ") { it.lowercase() }
 
         return when {
             TRADITIONAL_CHINESE.containsMatchIn(raw) -> 1
@@ -261,12 +275,14 @@ class PlayerController(context: Context) {
     }
 
     companion object {
-        private val TRADITIONAL_CHINESE = Regex(
-            "zh[-_]?(hant|tw|hk|mo)|chi[-_]?t|繁體|繁体|繁中|正體|traditional"
-        )
-        private val SIMPLIFIED_CHINESE = Regex(
-            "zh[-_]?(hans|cn|sg)|chi[-_]?s|简体|简中|simplified"
-        )
+        private val TRADITIONAL_CHINESE =
+            Regex(
+                "zh[-_]?(hant|tw|hk|mo)|chi[-_]?t|繁體|繁体|繁中|正體|traditional",
+            )
+        private val SIMPLIFIED_CHINESE =
+            Regex(
+                "zh[-_]?(hans|cn|sg)|chi[-_]?s|简体|简中|simplified",
+            )
         private val GENERIC_CHINESE = Regex("(^|[^a-z])(zh|zho|chi|chinese)([^a-z]|$)")
         private val ENGLISH = Regex("(^|[^a-z])(en|eng|english)([^a-z]|$)")
     }

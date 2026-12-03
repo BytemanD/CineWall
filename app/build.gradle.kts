@@ -6,6 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
     id("androidx.navigation.safeargs")
+    id("org.jlleitschuh.gradle.ktlint") version "12.3.0"
 }
 
 android {
@@ -26,7 +27,7 @@ android {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -145,15 +146,15 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
 
-//tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+// tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
 //    compilerOptions {
 //        freeCompilerArgs.add("-Xopt-in=kotlin.RequiresOptIn")
 //    }
-//}
+// }
 
 // 将本地 application.yml 复制到 assets，供 Hoplite 运行时读取
 // 若文件不存在，assets 中也不会有该文件，刮削功能将不可用但应用正常运行
-//tasks.register("copyCinewallConfig") {
+// tasks.register("copyCinewallConfig") {
 //    val src = rootProject.file("application.yml")
 //    val destDir = file("${projectDir}/src/main/resources")
 //    val dest = file("${destDir}/application-prod.yml")
@@ -166,7 +167,7 @@ dependencies {
 //            println("CineWall config not found at ${src.absolutePath}. Scraping will be disabled.")
 //        }
 //    }
-//}
-//tasks.named("preBuild") {
+// }
+// tasks.named("preBuild") {
 //    dependsOn("copyCinewallConfig")
-//}
+// }

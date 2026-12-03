@@ -12,6 +12,7 @@ import com.cinewall.app.model.TvSeason
 @TypeConverters(DateConverter::class, MediaTypeConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaDao(): MediaDao
+
     abstract fun mediaSeasonDao(): TvSeasonDao
 
     companion object {
@@ -23,7 +24,7 @@ abstract class AppDatabase : RoomDatabase() {
                 Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "cinewall_database"
+                    "cinewall_database",
                 )
                     .fallbackToDestructiveMigration()
                     .build()

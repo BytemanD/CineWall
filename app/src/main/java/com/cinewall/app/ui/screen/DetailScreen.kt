@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,9 +26,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
@@ -42,10 +45,11 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.cinewall.app.model.MediaItem
-import com.cinewall.app.model.TvSeason
 import com.cinewall.app.model.MediaType
+import com.cinewall.app.model.TvSeason
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.scanner.TvShowMatcher
+import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.Description
 import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.LabelText
@@ -57,6 +61,7 @@ import com.cinewall.app.ui.components.TvCard
 import com.cinewall.app.ui.components.tvTouchClick
 import com.cinewall.app.ui.theme.PosterPlaceholder
 import com.cinewall.app.ui.theme.RatingGold
+import com.cinewall.app.ui.viewmodels.DetailViewModel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -65,7 +70,8 @@ fun DetailScreen(
     repository: MediaRepository,
     onPlay: (MediaItem) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: DetailViewModel = DetailViewModel(repository),
 ) {
     val scope = rememberCoroutineScope()
     var item by remember { mutableStateOf<MediaItem?>(null) }
@@ -87,13 +93,16 @@ fun DetailScreen(
         return
     }
 
-    val episodes = if (data.mediaType == MediaType.TV_SHOW) {
-        val showTitle = TvShowMatcher.showTitle(data.fileName)
-        all.filter {
-            it.mediaType == MediaType.TV_SHOW &&
-                (TvShowMatcher.showTitle(it.fileName) == showTitle || it.displayTitle == showTitle)
-        }.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber }))
-    } else emptyList()
+    val episodes =
+        if (data.mediaType == MediaType.TV_SHOW) {
+            val showTitle = TvShowMatcher.showTitle(data.fileName)
+            all.filter {
+                it.mediaType == MediaType.TV_SHOW &&
+                    (TvShowMatcher.showTitle(it.fileName) == showTitle || it.displayTitle == showTitle)
+            }.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber }))
+        } else {
+            emptyList()
+        }
 
     val seasonNumbers = episodes.map { it.seasonNumber }.distinct().sorted()
     val activeSeason = selectedSeason ?: seasonNumbers.firstOrNull()
@@ -105,15 +114,16 @@ fun DetailScreen(
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             DetailHero(
                 item = data,
+                viewModel,
                 onPlay = { onPlay(data) },
                 onScrape = {
-                        scope.launch {
-                            val result = repository.scrapeItem(data)
-                            item = result
-                            status = if (result.scraped) "\u300c${result.displayTitle}\u300d\u5267\u5275\u5b8c\u6210" else "\u672a\u627e\u5230\u5339\u914d\u6570\u636e"
-                        }
-                    },
-                onBack = onNavigateBack
+                    scope.launch {
+                        val result = repository.scrapeItem(data)
+                        item = result
+                        status = if (result.scraped) "\u300c${result.displayTitle}\u300d\u5267\u5275\u5b8c\u6210" else "\u672a\u627e\u5230\u5339\u914d\u6570\u636e"
+                    }
+                },
+                onBack = onNavigateBack,
             )
 
             if (data.mediaType == MediaType.TV_SHOW && episodes.isNotEmpty()) {
@@ -121,34 +131,37 @@ fun DetailScreen(
                 Column(modifier = Modifier.padding(horizontal = 56.dp)) {
                     LabelText("共 ${episodes.size} 集")
 //                    Row(verticalAlignment = Alignment.CenterVertically) {
-////                        HeadlineText("剧集")
-////                        Spacer(Modifier.width(12.dp))
+// //                        HeadlineText("剧集")
+// //                        Spacer(Modifier.width(12.dp))
 //                    }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         seasonNumbers.forEach { season ->
                             val localCount = episodes.count { it.seasonNumber == season }
                             val tmdbCount = seasonCountMap[season] ?: 0
-                            val label = if (season > 0) {
-                                "第 $season 季"
-                            } else {
-                                "其他 $localCount"
-                            }
+                            val label =
+                                if (season > 0) {
+                                    "第 $season 季"
+                                } else {
+                                    "其他 $localCount"
+                                }
                             val selectSeason = { selectedSeason = season }
                             if (season == activeSeason) {
                                 Button(
                                     onClick = selectSeason,
-                                    modifier = Modifier.tvTouchClick(selectSeason)
-                                ) { Text(label)
+                                    modifier = Modifier.tvTouchClick(selectSeason),
+                                ) {
+                                    Text(label)
                                     Spacer(Modifier.width(4.dp))
-                                    if (tmdbCount > 0){
-                                        StaticChip("$localCount/$tmdbCount", rounded = true)
-                                    }
+                                    if (tmdbCount > 0)
+                                        {
+                                            StaticChip("$localCount/$tmdbCount", rounded = true)
+                                        }
                                 }
                             } else {
                                 OutlinedButton(
                                     onClick = selectSeason,
-                                    modifier = Modifier.tvTouchClick(selectSeason)
+                                    modifier = Modifier.tvTouchClick(selectSeason),
                                 ) { Text(label) }
                             }
                         }
@@ -171,7 +184,7 @@ fun DetailScreen(
                 text = status,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 16.dp)
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 16.dp),
             )
         }
     }
@@ -180,51 +193,56 @@ fun DetailScreen(
 @Composable
 private fun DetailHero(
     item: MediaItem,
+    viewModel: DetailViewModel,
     onPlay: () -> Unit,
     onScrape: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     val imageUrl = item.backdropPath.takeIf { it.isNotBlank() } ?: item.posterPath.takeIf { it.isNotBlank() }
+    val rootFocus = viewModel.rootFocus.collectAsState()
 
+    LaunchedEffect(Unit) { withFrameNanos { rootFocus.value.requestFocus() } }
     Box(modifier = Modifier.fillMaxWidth().height(460.dp)) {
         AsyncImage(
             model = imageUrl,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
-            placeholder = ColorPainter(PosterPlaceholder)
+            placeholder = ColorPainter(PosterPlaceholder),
         )
         val surfaceColor = MaterialTheme.colorScheme.background
         val onSurface = MaterialTheme.colorScheme.onSurface
         val mutedText = onSurface.copy(alpha = 0.8f)
         Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, surfaceColor.copy(alpha = 0.5f), surfaceColor)
-                )
-            )
+            modifier =
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, surfaceColor.copy(alpha = 0.5f), surfaceColor),
+                    ),
+                ),
         )
         Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(
-                    listOf(surfaceColor.copy(alpha = 0.9f), Color.Transparent)
-                )
-            )
+            modifier =
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        listOf(surfaceColor.copy(alpha = 0.9f), Color.Transparent),
+                    ),
+                ),
         )
 
         Row(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 56.dp, end = 56.dp, bottom = 24.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Bottom,
         ) {
             Box(
-                modifier = Modifier.size(width = 220.dp, height = 330.dp).clip(RoundedCornerShape(16.dp))
+                modifier = Modifier.size(width = 220.dp, height = 330.dp).clip(RoundedCornerShape(16.dp)),
             ) {
                 AsyncImage(
                     model = item.posterPath.takeIf { it.isNotBlank() },
                     contentDescription = item.displayTitle,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    placeholder = ColorPainter(PosterPlaceholder)
+                    placeholder = ColorPainter(PosterPlaceholder),
                 )
             }
             Spacer(Modifier.width(20.dp))
@@ -236,7 +254,7 @@ private fun DetailHero(
                     color = onSurface,
                     style = MaterialTheme.typography.displaySmall,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -255,15 +273,21 @@ private fun DetailHero(
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(0.78f)
+                    modifier = Modifier.fillMaxWidth(0.78f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Tag("来源", item.sourceName(), color = MaterialTheme.colorScheme.secondary)
 
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PrimaryTvButton(label = "▶  播放", onClick = onPlay)
-                    SecondaryTvButton(label = "重新刮削", onClick = onScrape)
+                    DefaultBtn(
+                        onPlay,
+                        modifier = Modifier.focusRequester(viewModel.rootFocus.collectAsState().value),
+                        label = "播放",
+                        icon = Icons.Filled.PlayArrow,
+                        bgColor = MaterialTheme.colorScheme.primary
+                    )
+                    DefaultBtn(onScrape, label = "重新刮削")
                 }
             }
         }
@@ -275,11 +299,17 @@ private fun DetailHero(
 }
 
 @Composable
-private fun EpisodeRow(episode: MediaItem, onClick: () -> Unit) {
+private fun EpisodeRow(
+    episode: MediaItem,
+    onClick: () -> Unit,
+) {
     val imageUrl = episode.backdropPath.takeIf { it.isNotBlank() } ?: episode.posterPath.takeIf { it.isNotBlank() }
-    val code = if (episode.seasonNumber > 0 && episode.episodeNumber > 0)
-        "S${"%02d".format(episode.seasonNumber)}E${"%02d".format(episode.episodeNumber)}"
-    else "第 ${episode.episodeNumber} 集"
+    val code =
+        if (episode.seasonNumber > 0 && episode.episodeNumber > 0) {
+            "S${"%02d".format(episode.seasonNumber)}E${"%02d".format(episode.episodeNumber)}"
+        } else {
+            "第 ${episode.episodeNumber} 集"
+        }
 
     TvCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -289,7 +319,7 @@ private fun EpisodeRow(episode: MediaItem, onClick: () -> Unit) {
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    placeholder = ColorPainter(PosterPlaceholder)
+                    placeholder = ColorPainter(PosterPlaceholder),
                 )
             }
             Spacer(Modifier.width(16.dp))
@@ -297,7 +327,7 @@ private fun EpisodeRow(episode: MediaItem, onClick: () -> Unit) {
                 Text(
                     text = code,
                     color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -305,7 +335,7 @@ private fun EpisodeRow(episode: MediaItem, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -313,50 +343,57 @@ private fun EpisodeRow(episode: MediaItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FileInfoCard(item: MediaItem, modifier: Modifier = Modifier) {
+private fun FileInfoCard(
+    item: MediaItem,
+    modifier: Modifier = Modifier,
+) {
     Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-
         Description(
             modifier = Modifier.padding(22.dp),
             title = "媒体信息",
-            items = mapOf(
-                "文件名" to item.fileName,
-                "路径" to item.filePath,
-                "大小" to formatSize(item.fileSize),
-                "时长" to formatDuration(item.durationMs),
-                "来源" to item.source,
-            ),
+            items =
+                mapOf(
+                    "文件名" to item.fileName,
+                    "路径" to item.filePath,
+                    "大小" to formatSize(item.fileSize),
+                    "时长" to formatDuration(item.durationMs),
+                    "来源" to item.source,
+                ),
         )
     }
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRow(
+    label: String,
+    value: String,
+) {
     Row(modifier = Modifier.padding(bottom = 8.dp)) {
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(72.dp)
+            modifier = Modifier.width(72.dp),
         )
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-private fun formatSize(bytes: Long): String = when {
-    bytes <= 0 -> "未知"
-    bytes >= 1024L * 1024 * 1024 -> "%.2f GB".format(bytes / 1024.0 / 1024 / 1024)
-    else -> "%.1f MB".format(bytes / 1024.0 / 1024)
-}
+private fun formatSize(bytes: Long): String =
+    when {
+        bytes <= 0 -> "未知"
+        bytes >= 1024L * 1024 * 1024 -> "%.2f GB".format(bytes / 1024.0 / 1024 / 1024)
+        else -> "%.1f MB".format(bytes / 1024.0 / 1024)
+    }
 
 private fun formatDuration(ms: Long): String {
-    if (ms < 0 ) return "-"
+    if (ms < 0) return "-"
     val minutes = ms / 60000
     return "${minutes / 60} 小时 ${minutes % 60} 分"
 }

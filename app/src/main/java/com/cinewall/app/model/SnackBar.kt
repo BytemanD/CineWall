@@ -1,4 +1,4 @@
-package com.cinewall.app.model;
+package com.cinewall.app.model
 
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -14,7 +14,11 @@ object GlobalSnackBar {
     private val channel = Channel<SnackBarRequest>(Channel.BUFFERED)
     val requests = channel.receiveAsFlow()
 
-    fun show(message: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    fun show(
+        message: String,
+        actionLabel: String? = null,
+        onAction: () -> Unit = {},
+    ) {
         channel.trySend(SnackBarRequest(message, actionLabel, onAction))
     }
 }

@@ -2,41 +2,41 @@ package com.cinewall.app.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
+import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.LocalMediaRepository
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.ui.navigation.CineWallNavHost
 import com.cinewall.app.ui.navigation.LoadingPage
-import com.cinewall.app.ui.theme.CineWallTypography
 import com.cinewall.app.ui.theme.LocalThemePalette
 import com.cinewall.app.ui.theme.ThemeMode
 import com.cinewall.app.ui.theme.ThemePalette
+import com.cinewall.app.ui.theme.getSizedTypography
 import com.cinewall.app.ui.theme.rememberThemeColorScheme
 import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.utils.StoragePermissions
 
-
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         var isThemeReady = false
 
@@ -50,19 +50,24 @@ class MainActivity : ComponentActivity() {
 
             val themeMode by configRepository.themeMode.get().collectAsStateWithLifecycle(null)
             val themePalette by configRepository.themePalette.get().collectAsStateWithLifecycle(null)
-
+            val textSizeAlias by configRepository.textSize.get().collectAsStateWithLifecycle(null)
+            val textSize = ConfigLoader.CONF.ui.textSizes[textSizeAlias] ?: 1.0f
             if (themeMode != null && themePalette != null) {
                 val mode = ThemeMode.entries.getOrElse(themeMode!!) { ThemeMode.DARK }
-                val darkMode = when (mode) {
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                }
+                val darkMode =
+                    when (mode) {
+                        ThemeMode.LIGHT -> false
+                        ThemeMode.DARK -> true
+                        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    }
                 val palette = ThemePalette.fromId(themePalette)
-                CompositionLocalProvider(LocalThemePalette provides palette) {
+
+                CompositionLocalProvider(
+                    LocalThemePalette provides palette,
+                ) {
                     MaterialTheme(
                         colorScheme = rememberThemeColorScheme(palette, darkMode),
-                        typography = CineWallTypography,
+                        typography = getSizedTypography(textSize),
                     ) {
                         SideEffect { isThemeReady = true }
                         Application(
@@ -73,7 +78,7 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 Box(
-                    Modifier.fillMaxSize().background(Color.Black)
+                    Modifier.fillMaxSize().background(Color.Black),
                 ) { }
             }
         }
@@ -84,9 +89,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RequestMediaPermissionsIfNeeded() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { /* 结果会在设置页状态中刷新 */ }
+    val launcher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { /* 结果会在设置页状态中刷新 */ }
 
     val needed = remember { !StoragePermissions.hasMediaPermissions(context) }
     LaunchedEffect(needed) {
@@ -100,13 +106,14 @@ fun Application(
     configRepository: ConfigRepository,
     configViewModel: ConfigViewModel = ConfigViewModel(configRepository),
 ) {
-    val allMedia  by repository.getAllMedia().collectAsState(null)
-    if(allMedia == null)
+    val allMedia by repository.getAllMedia().collectAsState(null)
+    if (allMedia == null) {
         LoadingPage()
-    else
+    } else {
         CineWallNavHost(
             mediaRepository = repository,
             configRepository = configRepository,
-            configViewModel = configViewModel
+            configViewModel = configViewModel,
         )
+    }
 }

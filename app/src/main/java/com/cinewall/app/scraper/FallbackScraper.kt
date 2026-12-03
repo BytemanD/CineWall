@@ -9,7 +9,7 @@ import com.cinewall.app.model.MediaItem
  */
 class FallbackScraper(
     private val primary: MetadataScraper,
-    private val fallback: MetadataScraper
+    private val fallback: MetadataScraper,
 ) : MetadataScraper {
     override val isAvailable: Boolean
         get() = primary.isAvailable || fallback.isAvailable

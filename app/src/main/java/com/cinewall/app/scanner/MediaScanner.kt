@@ -11,7 +11,6 @@ import java.io.File
 
 /** 本地视频扫描器：递归遍历目录，识别电影/剧集，构建 MediaItem */
 class MediaScanner(private val context: Context) {
-
     private val matcher = TvShowMatcher
 
     /** 扫描一个目录（递归），返回该目录下的全部视频 MediaItem */
@@ -32,7 +31,10 @@ class MediaScanner(private val context: Context) {
         return items
     }
 
-    private fun scanRecursive(dir: File, items: MutableList<MediaItem>) {
+    private fun scanRecursive(
+        dir: File,
+        items: MutableList<MediaItem>,
+    ) {
         val files = dir.listFiles() ?: return
         for (file in files) {
             if (file.isDirectory) {
@@ -66,7 +68,7 @@ class MediaScanner(private val context: Context) {
             durationMs = 0,
             fileSize = file.length(),
             source = "local",
-            scraped = false
+            scraped = false,
         )
     }
 
@@ -82,7 +84,10 @@ class MediaScanner(private val context: Context) {
         return items
     }
 
-    private fun scanDocumentTree(dir: DocumentFile, items: MutableList<MediaItem>) {
+    private fun scanDocumentTree(
+        dir: DocumentFile,
+        items: MutableList<MediaItem>,
+    ) {
         for (child in dir.listFiles()) {
             if (child.isDirectory) {
                 scanDocumentTree(child, items)
@@ -113,19 +118,20 @@ class MediaScanner(private val context: Context) {
             durationMs = 0,
             fileSize = file.length(),
             source = "local",
-            scraped = false
+            scraped = false,
         )
     }
 
     /** 通过 MediaStore 查询已索引的视频（补充方案，适用于已获取权限的共享存储） */
     fun scanViaMediaStore(folderUri: Uri): List<MediaItem> {
-        val projection = arrayOf(
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.DATA,
-            MediaStore.Video.Media.DISPLAY_NAME,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.SIZE
-        )
+        val projection =
+            arrayOf(
+                MediaStore.Video.Media._ID,
+                MediaStore.Video.Media.DATA,
+                MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DURATION,
+                MediaStore.Video.Media.SIZE,
+            )
         val items = mutableListOf<MediaItem>()
         var cursor: Cursor? = null
         try {
@@ -138,10 +144,11 @@ class MediaScanner(private val context: Context) {
                     val size = cur.getLong(cur.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE))
                     val file = java.io.File(path)
                     if (!file.exists()) continue
-                    val item = buildItem(file).copy(
-                        durationMs = duration,
-                        fileSize = size
-                    )
+                    val item =
+                        buildItem(file).copy(
+                            durationMs = duration,
+                            fileSize = size,
+                        )
                     items.add(item)
                 }
             }

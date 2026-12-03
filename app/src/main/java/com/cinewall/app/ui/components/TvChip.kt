@@ -1,32 +1,27 @@
 package com.cinewall.app.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.tv.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -54,11 +49,12 @@ fun ChipGroup(
                     selected = index // 3. 点击时切换状态
                     onChanged(selected)
                 },
-                modifier = Modifier.tvTouchClick({
-                    selected = index // 3. 点击时切换状态
-                    onChanged(selected)
-                }),
-                content = { Text(label) }
+                modifier =
+                    Modifier.tvTouchClick({
+                        selected = index // 3. 点击时切换状态
+                        onChanged(selected)
+                    }),
+                content = { Text(label) },
             )
             Spacer(Modifier.width(1.dp))
         }
@@ -75,14 +71,15 @@ fun StaticChip(
 ) {
     Surface(
         modifier = modifier,
-        shape =  when (rounded) {
-            true -> RoundedCornerShape(percent = 50)
-            false -> RoundedCornerShape(4.dp)
-        },
+        shape =
+            when (rounded) {
+                true -> RoundedCornerShape(percent = 50)
+                false -> RoundedCornerShape(4.dp)
+            },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leadingIcon != null) {
                 Icon(imageVector = leadingIcon, contentDescription = null)

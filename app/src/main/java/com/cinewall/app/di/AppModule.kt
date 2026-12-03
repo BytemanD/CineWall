@@ -1,8 +1,6 @@
 package com.cinewall.app.di
 
 import android.content.Context
-import com.cinewall.app.repository.ConfigRepository
-import com.cinewall.app.repository.LocalMediaRepository
 import com.cinewall.app.repository.MediaRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 object AppModule {
     @Volatile
     private var _repository: MediaRepository? = null
+
     @Volatile
     private var _appScope: AppScopeHolder? = null
     val isInitialized: Boolean get() = _repository != null

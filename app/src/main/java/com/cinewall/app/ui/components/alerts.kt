@@ -1,7 +1,5 @@
 package com.cinewall.app.ui.components
 
-import android.graphics.Color
-import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +21,6 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.cinewall.app.ui.theme.COLOR_INFO
 import com.cinewall.app.ui.theme.COLOR_SUCCESS
@@ -42,27 +39,29 @@ fun Alert(
     type: AlertType = AlertType.INFO,
     onClick: (() -> Unit)? = null,
 ) {
-    val icon = when (type) {
-        AlertType.ERROR -> Icons.Filled.Dangerous
-        AlertType.WARNING -> Icons.Filled.Warning
-        AlertType.SUCCESS -> Icons.Filled.CheckCircleOutline
-        else -> Icons.Filled.Info
-    }
-    val color = when (type) {
-        AlertType.ERROR -> MaterialTheme.colorScheme.error
-        AlertType.WARNING -> COLOR_WARNING
-        AlertType.SUCCESS -> COLOR_SUCCESS
-        else -> COLOR_INFO
-    }
+    val icon =
+        when (type) {
+            AlertType.ERROR -> Icons.Filled.Dangerous
+            AlertType.WARNING -> Icons.Filled.Warning
+            AlertType.SUCCESS -> Icons.Filled.CheckCircleOutline
+            else -> Icons.Filled.Info
+        }
+    val color =
+        when (type) {
+            AlertType.ERROR -> MaterialTheme.colorScheme.error
+            AlertType.WARNING -> COLOR_WARNING
+            AlertType.SUCCESS -> COLOR_SUCCESS
+            else -> COLOR_INFO
+        }
+
     @Composable
     fun content() {
-        Icon(imageVector=icon, contentDescription=icon.name, tint=color);
+        Icon(imageVector = icon, contentDescription = icon.name, tint = color)
         Spacer(Modifier.width(8.dp))
         Text(message)
     }
 
-
-    if (onClick != null)
+    if (onClick != null) {
         Card(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth().tvTouchClick(onClick),
@@ -72,11 +71,12 @@ fun Alert(
                 content()
             }
         }
-
-    else
+    } else {
         Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(
-            MaterialTheme.colorScheme.surfaceVariant
-        ).padding(8.dp)
-    ) { content() }
+            modifier =
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(
+                    MaterialTheme.colorScheme.surfaceVariant,
+                ).padding(8.dp),
+        ) { content() }
+    }
 }

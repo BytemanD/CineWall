@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +58,7 @@ fun HeroCarousel(
     onPlay: (MediaItem) -> Unit,
     onDetails: (MediaItem) -> Unit,
     modifier: Modifier = Modifier,
-    autoScrollDelay: Int = 5000
+    autoScrollDelay: Int = 5000,
 ) {
     if (items.isEmpty()) return
     val pagerState = rememberPagerState(pageCount = { items.size })
@@ -68,11 +67,12 @@ fun HeroCarousel(
         while (true) {
             Log.d("APP", "autoScrollDelay $autoScrollDelay")
             delay(autoScrollDelay.milliseconds)
-            val nextPage = if (pagerState.currentPage >= items.size - 1) {
-                0
-            } else {
-                pagerState.currentPage + 1
-            }
+            val nextPage =
+                if (pagerState.currentPage >= items.size - 1) {
+                    0
+                } else {
+                    pagerState.currentPage + 1
+                }
             pagerState.animateScrollToPage(nextPage)
         }
     }
@@ -87,20 +87,24 @@ fun HeroCarousel(
 //                right = FocusRequester.Cancel
 //            },
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            pageSpacing = 12.dp
+            pageSpacing = 12.dp,
         ) { page ->
             val isCurrentPage = pagerState.currentPage == page
-            HeroPage(item = items[page], isFirst = page == 0,
+            HeroPage(
+                item = items[page],
+                isFirst = page == 0,
                 isLast = page == items.size - 1,
-                onPlay = onPlay, onDetails = onDetails);
+                onPlay = onPlay,
+                onDetails = onDetails,
+            )
         }
 //        Box(
 //            modifier = Modifier.fillMaxHeight().background(Color.Red).padding(bottom = 4.dp, start = 300.dp, end = 4.dp),
-////            horizontalAlignment =  Alignment.End,
+// //            horizontalAlignment =  Alignment.End,
 //        ) {
-////            Spacer(Modifier.weight(1f))
+// //            Spacer(Modifier.weight(1f))
 //        }
-        CapsuleIndicator(pagerState, modifier= Modifier.padding(top = 380.dp, end = 20.dp))
+        CapsuleIndicator(pagerState, modifier = Modifier.padding(top = 380.dp, end = 20.dp))
     }
 }
 
@@ -110,11 +114,11 @@ fun CapsuleIndicator(
     modifier: Modifier = Modifier,
     capsuleWidth: Dp = 8.dp,
     capsuleHeight: Dp = 4.dp,
-    spacing: Dp = 8.dp
+    spacing: Dp = 8.dp,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
+        horizontalArrangement = Arrangement.Center,
     ) {
         Spacer(Modifier.weight(1f))
         repeat(pagerState.pageCount) { index ->
@@ -122,15 +126,16 @@ fun CapsuleIndicator(
             val width by animateDpAsState(
                 targetValue = if (isActive) capsuleWidth * 3 else capsuleWidth,
                 animationSpec = tween(300),
-                label = "capsuleWidth"
+                label = "capsuleWidth",
             )
             Box(
-                modifier = Modifier
-                    .padding(horizontal = spacing / 2)
-                    .width(width)
-                    .height(capsuleHeight)
-                    .clip(RoundedCornerShape(capsuleHeight / 2))
-                    .background(MaterialTheme.colorScheme.primary)
+                modifier =
+                    Modifier
+                        .padding(horizontal = spacing / 2)
+                        .width(width)
+                        .height(capsuleHeight)
+                        .clip(RoundedCornerShape(capsuleHeight / 2))
+                        .background(MaterialTheme.colorScheme.primary),
             )
         }
     }
@@ -150,9 +155,9 @@ private fun HeroPage(
     val mutedText = Color.White
     val faintText = onSurface.copy(alpha = 0.55f)
 
-    val imageUrl = item.backdropPath.takeIf { it.isNotBlank() }
-        ?: item.posterPath.takeIf { it.isNotBlank() }
-
+    val imageUrl =
+        item.backdropPath.takeIf { it.isNotBlank() }
+            ?: item.posterPath.takeIf { it.isNotBlank() }
 
     Card(
         { onPlay(item) },
@@ -160,16 +165,20 @@ private fun HeroPage(
         onLongClick = {
             Log.i("HeroPage", "long Click: ${item.displayTitle}")
         },
-        modifier = Modifier.fillMaxSize()
-            .focusProperties {
-                if (isFirst)
-                    left = FocusRequester.Cancel
-                if (isLast)
-                    right = FocusRequester.Cancel
-            }.tvTouchClick { onPlay(item) },
-////        shape = RoundedCornerShape(16.dp)
-        glow = CardDefaults.glow(
-            focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp)
+        modifier =
+            Modifier.fillMaxSize()
+                .focusProperties {
+                    if (isFirst) {
+                        left = FocusRequester.Cancel
+                    }
+                    if (isLast) {
+                        right = FocusRequester.Cancel
+                    }
+                }.tvTouchClick { onPlay(item) },
+        // //        shape = RoundedCornerShape(16.dp)
+        glow =
+            CardDefaults.glow(
+                focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp),
 //            // 获焦时显示白色光晕，扩散范围 16.dp
 //            focusedGlow = Glow(
 //                elevationColor = Color.Gray,
@@ -180,50 +189,51 @@ private fun HeroPage(
 //                elevationColor = Color.White.copy(alpha = 0.5f),
 //                elevation = 2.dp
 //            )
-            // 默认状态下不传或传 Glow.None 即可，表示无光晕
-        )
+                // 默认状态下不传或传 Glow.None 即可，表示无光晕
+            ),
     ) {
         val interactionSource = remember { MutableInteractionSource() }
         val isFocused by interactionSource.collectIsFocusedAsState()
-        Box() {
+        Box {
             AsyncImage(
                 model = imageUrl,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
             )
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color.DarkGray,
-                                surfaceColor.copy(alpha = 0.3f),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.DarkGray,
+                                    surfaceColor.copy(alpha = 0.3f),
 //                            surfaceColor.copy(alpha = 0.1f),
-                                Color.Transparent
-                            ),
+                                    Color.Transparent,
+                                ),
 //                        start = Offset.Zero,
 //                        end = Offset.Infinite,
-
-                            start = Offset(0f, Float.POSITIVE_INFINITY),
-                            end = Offset(Float.POSITIVE_INFINITY, 0f)
-                        )
-                    )
+                                start = Offset(0f, Float.POSITIVE_INFINITY),
+                                end = Offset(Float.POSITIVE_INFINITY, 0f),
+                            ),
+                        ),
             )
 
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 26.dp),
-                verticalArrangement = Arrangement.Bottom
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 26.dp),
+                verticalArrangement = Arrangement.Bottom,
             ) {
                 Text(
                     text = item.displayTitle,
                     style = MaterialTheme.typography.displaySmall,
                     color = Color.White,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(10.dp))
                 SpacedRow {
@@ -247,15 +257,16 @@ private fun HeroPage(
                     color = mutedText,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(0.62f)
+                    modifier = Modifier.fillMaxWidth(0.62f),
                 )
                 Spacer(Modifier.height(24.dp))
                 SpacedRow(space = 12) {
                     IconBtn(
                         Icons.Filled.PlayArrow,
-                        { onPlay(item) }, bgColor = MaterialTheme.colorScheme.primary
+                        { onPlay(item) },
+                        bgColor = MaterialTheme.colorScheme.primary,
                     )
-                    DefaultBtn({ onDetails(item) }, icon = Icons.Filled.Info, label=" 详情")
+                    DefaultBtn({ onDetails(item) }, icon = Icons.Filled.Info, label = " 详情")
                 }
             }
         }

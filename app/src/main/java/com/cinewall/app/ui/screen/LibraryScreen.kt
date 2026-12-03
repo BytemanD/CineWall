@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-//import androidx.compose.material3.SegmentedButton
+// import androidx.compose.material3.SegmentedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,7 +55,7 @@ fun LibraryScreen(
     initialKind: String = "all",
     onOpenDetail: (MediaItem) -> Unit,
     onNavigateToSetting: () -> Unit,
-    viewModel: LibraryViewModel = LibraryViewModel(repository, configRepository)
+    viewModel: LibraryViewModel = LibraryViewModel(repository, configRepository),
 ) {
     val scope = rememberCoroutineScope()
     var kind by remember(initialKind) {
@@ -72,19 +72,22 @@ fun LibraryScreen(
     val shows = remember(showItems) { showItems.aggregateForDisplay() }
     val folders = repository.loadScanFolders()
 
-    val source = when (kind) {
-        1 -> movies
-        2 -> shows
-        else -> all
-    }
-    val items = when (sort) {
-        0 -> source.sortedByDescending { it.scannedAt }
-        1 -> source.sortedBy { it.displayTitle }
-        2 -> source.sortedByDescending { it.voteAverage }
-        else -> source.sortedByDescending { it.year }
-    }
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-        .padding(horizontal = 24.dp)
+    val source =
+        when (kind) {
+            1 -> movies
+            2 -> shows
+            else -> all
+        }
+    val items =
+        when (sort) {
+            0 -> source.sortedByDescending { it.scannedAt }
+            1 -> source.sortedBy { it.displayTitle }
+            2 -> source.sortedByDescending { it.voteAverage }
+            else -> source.sortedByDescending { it.year }
+        }
+    Box(
+        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 24.dp),
     ) {
         Column(modifier.fillMaxSize()) {
             Spacer(Modifier.height(8.dp))
@@ -94,17 +97,17 @@ fun LibraryScreen(
                 DefaultBtn(
                     { scope.launch { viewModel.scanAll() } },
                     label = "扫描",
-                    enabled = !viewModel.scanning.collectAsState().value
+                    enabled = !viewModel.scanning.collectAsState().value,
                 )
                 DefaultBtn(
                     { scope.launch { viewModel.scrapeAllUnscraped() } },
                     label = "刮削",
-                    enabled =!viewModel.scraping.collectAsState().value
+                    enabled = !viewModel.scraping.collectAsState().value,
                 )
                 DefaultBtn(
                     { scope.launch { viewModel.clearMedia() } },
                     label = "清空媒体",
-                    enabled = !viewModel.scanning.collectAsState().value && !viewModel.scraping.collectAsState().value
+                    enabled = !viewModel.scanning.collectAsState().value && !viewModel.scraping.collectAsState().value,
                 )
             }
             ChipGroup(SORTS, onChanged = { v -> sort = v }, label = "排序:")
@@ -116,9 +119,12 @@ fun LibraryScreen(
                         onAddFolder = { onNavigateToSetting() },
                         onScan = { scope.launch { repository.scanFolders() } },
                         title = "这里还没有内容",
-                        description = if (folders.isEmpty())
-                            "添加一个媒体目录，CineWall 会自动扫描视频并整理海报墙。"
-                        else "没有符合当前筛选条件的条目，试试重新扫描。"
+                        description =
+                            if (folders.isEmpty()) {
+                                "添加一个媒体目录，CineWall 会自动扫描视频并整理海报墙。"
+                            } else {
+                                "没有符合当前筛选条件的条目，试试重新扫描。"
+                            },
                     )
                 }
             } else {
@@ -127,14 +133,15 @@ fun LibraryScreen(
                     columns = GridCells.Adaptive(minSize = 148.dp),
                     contentPadding = PaddingValues(bottom = 56.dp, top = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     items(items, key = { it.id }) { item ->
                         TvPosterCard(
                             item = item,
                             width = 148.dp,
                             showMeta = false,
-                            onClick = { onOpenDetail(item) })
+                            onClick = { onOpenDetail(item) },
+                        )
                     }
                 }
             }
@@ -146,18 +153,21 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun BottomBar(viewModel: LibraryViewModel, itemSize: Int) {
-    Row(Modifier.fillMaxWidth()
-        .padding(horizontal = 24.dp, vertical = 8.dp)
-        .background(MaterialTheme.colorScheme.background),
-        horizontalArrangement = Arrangement.Center
+private fun BottomBar(
+    viewModel: LibraryViewModel,
+    itemSize: Int,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .background(MaterialTheme.colorScheme.background),
+        horizontalArrangement = Arrangement.Center,
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {}
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Row() {
-                BodyText("${itemSize} 部")
+            Row {
+                BodyText("$itemSize 部")
             }
-
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             LabelText(viewModel.status.collectAsState().value)

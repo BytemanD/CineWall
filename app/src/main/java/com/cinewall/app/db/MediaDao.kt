@@ -48,7 +48,10 @@ interface MediaDao {
 
     /** 批量标记文件可用性（扫描时未命中标记 false，再次命中恢复 true） */
     @Query("UPDATE media_items SET isAvailable = :available WHERE filePath IN (:paths)")
-    suspend fun updateAvailability(paths: List<String>, available: Boolean)
+    suspend fun updateAvailability(
+        paths: List<String>,
+        available: Boolean,
+    )
 
     @Query("SELECT COUNT(*) FROM media_items")
     suspend fun count(): Int

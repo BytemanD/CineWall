@@ -59,13 +59,14 @@ data class MediaItem(
     /** 外部数据源（tmdb / local / none） */
     val source: String = "local",
     /** 文件是否仍存在（扫描时未命中则标记为 false，页面不显示；下次扫描命中则恢复） */
-    val isAvailable: Boolean = true
+    val isAvailable: Boolean = true,
 ) {
     companion object {
-        val VIDEO_EXTENSIONS = setOf(
-            "mp4", "mkv", "avi", "mov", "wmv", "flv", "ts", "m2ts", "mpg", "mpeg",
-            "m4v", "3gp", "webm", "vob", "rmvb", "ogv"
-        )
+        val VIDEO_EXTENSIONS =
+            setOf(
+                "mp4", "mkv", "avi", "mov", "wmv", "flv", "ts", "m2ts", "mpg", "mpeg",
+                "m4v", "3gp", "webm", "vob", "rmvb", "ogv",
+            )
     }
 
     /** 判断文件是否为视频 */
@@ -77,18 +78,20 @@ data class MediaItem(
 
     /** 便捷副标题 */
     val displaySubtitle: String
-    get() = buildString {
-        if (year > 0) append(year.toString())
-        if (mediaType == MediaType.TV_SHOW && seasonNumber > 0) {
-            if (isNotEmpty()) append(" · ")
-            append("S${String.format("%02d", seasonNumber)}")
-        }
-        if (mediaType == MediaType.TV_SHOW && episodeNumber > 0) {
-            if (isNotEmpty()) append(" · ")
-            append("E${String.format("%02d", episodeNumber)}")
-        }
-        if (isEmpty() && subtitle.isNotBlank()) append(subtitle)
-    }
+        get() =
+            buildString {
+                if (year > 0) append(year.toString())
+                if (mediaType == MediaType.TV_SHOW && seasonNumber > 0) {
+                    if (isNotEmpty()) append(" · ")
+                    append("S${String.format("%02d", seasonNumber)}")
+                }
+                if (mediaType == MediaType.TV_SHOW && episodeNumber > 0) {
+                    if (isNotEmpty()) append(" · ")
+                    append("E${String.format("%02d", episodeNumber)}")
+                }
+                if (isEmpty() && subtitle.isNotBlank()) append(subtitle)
+            }
+
     fun sourceName(): String {
         return when (source) {
             "douban" -> "豆瓣"
@@ -97,4 +100,3 @@ data class MediaItem(
         }
     }
 }
-

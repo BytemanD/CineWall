@@ -14,40 +14,46 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 
 @Composable
-fun Tag(key: String, value: String,
-        modifier: Modifier = Modifier,
-        size: TextSize = TextSize.Medium,
-        borderRadius: Dp = 4.dp,
-        color: Color ? = null,
+fun Tag(
+    key: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    size: TextSize = TextSize.Medium,
+    borderRadius: Dp = 4.dp,
+    color: Color? = null,
 ) {
     val color = color ?: MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier.border(1.dp, color, shape = RoundedCornerShape(borderRadius)),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         LabelText(
             key,
-            modifier = Modifier.background(
-                color,
-                shape = RoundedCornerShape(
-                    topStart = borderRadius,
-                    bottomStart = borderRadius,
-                )
+            modifier =
+                Modifier.background(
+                    color,
+                    shape =
+                        RoundedCornerShape(
+                            topStart = borderRadius,
+                            bottomStart = borderRadius,
+                        ),
                 ).padding(4.dp),
             color = Color.White,
-            size=size,
+            size = size,
         )
         LabelText(
             value,
-            modifier = Modifier.background(
-                Color.White,
-                shape = RoundedCornerShape(
-                    topEnd = borderRadius,
-                    bottomEnd = borderRadius
-                )
-            ).padding(4.dp),
+            modifier =
+                Modifier.background(
+                    Color.White,
+                    shape =
+                        RoundedCornerShape(
+                            topEnd = borderRadius,
+                            bottomEnd = borderRadius,
+                        ),
+                ).padding(4.dp),
             color = Color.Black,
-            size=size,
+            size = size,
         )
     }
 }

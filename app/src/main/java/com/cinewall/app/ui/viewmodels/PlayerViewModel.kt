@@ -1,33 +1,31 @@
 package com.cinewall.app.ui.viewmodels
 
 import android.util.Log
+import androidx.annotation.OptIn
+import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.cinewall.app.config.ConfigLoader
+import com.cinewall.app.model.MediaItem
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.ui.player.PlayerController
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import androidx.annotation.OptIn
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.lifecycle.viewModelScope
-import androidx.media3.common.Player
-import com.cinewall.app.model.MediaItem
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(UnstableApi::class)
 enum class ScaleMode(val label: String, val value: Int) {
     FIT("适应画面", AspectRatioFrameLayout.RESIZE_MODE_FIT),
     FILL("铺满屏幕", AspectRatioFrameLayout.RESIZE_MODE_FILL),
-    ZOOM("裁剪填充", AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+    ZOOM("裁剪填充", AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
+    ;
 
     companion object {
         fun from(value: String?): ScaleMode = ScaleMode.entries.find { it.name == value } ?: FIT
@@ -39,11 +37,9 @@ class PlayerViewModel(
     val controller: PlayerController,
     val media: MediaItem,
     val episodes: List<MediaItem> = emptyList(),
-) : ViewModel()  {
-
+) : ViewModel() {
     private val _toastMessage = MutableStateFlow("")
     val toastMessage = _toastMessage.asStateFlow()
-
 
     fun cleanToastMessage() {
         _toastMessage.value = ""
@@ -60,18 +56,29 @@ class PlayerViewModel(
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying = _isPlaying.asStateFlow()
 
-
     private val _showPanel = MutableStateFlow(false)
     private val _showControl = MutableStateFlow(true)
 
     val showPanel = _showPanel.asStateFlow()
     val showControl = _showControl.asStateFlow()
 
-    fun openPanel() { _showPanel.value = true }
-    fun closePanel() { _showPanel.value = false;
-        rootFocus.value.requestFocus() }
-    fun openControl() { _showControl.value = true }
-    fun closeControl() { _showControl.value = false; rootFocus.value.requestFocus() }
+    fun openPanel() {
+        _showPanel.value = true
+    }
+
+    fun closePanel() {
+        _showPanel.value = false
+        rootFocus.value.requestFocus()
+    }
+
+    fun openControl() {
+        _showControl.value = true
+    }
+
+    fun closeControl() {
+        _showControl.value = false
+        rootFocus.value.requestFocus()
+    }
 
     fun showControlOrPanel(): Boolean {
         return showPanel.value || showControl.value
@@ -85,6 +92,7 @@ class PlayerViewModel(
             closeControl()
         }
     }
+
     fun toggleControl() {
         if (showControl.value) {
             closeControl()
@@ -93,9 +101,13 @@ class PlayerViewModel(
             closePanel()
         }
     }
-    private val playbackRememberSpeed = rep.playbackRememberSpeed.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, rep.playbackRememberSpeed.default
-    )
+
+    private val playbackRememberSpeed =
+        rep.playbackRememberSpeed.get().stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            rep.playbackRememberSpeed.default,
+        )
     val playerSpeeds = ConfigLoader.CONF.player.speeds
     val playerLongPressSpeeds = ConfigLoader.CONF.player.longPressSpeeds
     private val _playerSpeed = MutableStateFlow(rep.playbackSpeed.default)
@@ -122,32 +134,36 @@ class PlayerViewModel(
     }
 
     fun setSpeed(speed: Float) {
-        Log.i("PlayerViewModel", "set speed: ${speed}")
+        Log.i("PlayerViewModel", "set speed: $speed")
         _playerSpeed.value = speed
         controller.setSpeed(speed)
         _toastMessage.value = "播放速度: ${speed}x"
         Log.i("PlayerViewModel", "playbackRememberSpeed.value: ${playbackRememberSpeed.value}")
         if (playbackRememberSpeed.value) {
             viewModelScope.launch {
-                Log.i("PlayerViewModel", "rep.playbackSpeed.set: ${speed}")
-                rep.playbackSpeed.set(speed) }
+                Log.i("PlayerViewModel", "rep.playbackSpeed.set: $speed")
+                rep.playbackSpeed.set(speed)
+            }
         }
     }
+
     fun setTempSpeed() {
         Log.i("PlayerViewModel", "setTempSpeed: ${playerLongPressSpeed.value}")
         controller.setSpeed(playerLongPressSpeed.value)
         _toastMessage.value = "播放速度: ${playerLongPressSpeed.value}x"
     }
+
     fun unsetTempSpeed() {
         Log.i("PlayerViewModel", "unsetTempSpeed: ${playerSpeed.value}")
         controller.setSpeed(playerSpeed.value)
         _toastMessage.value = "播放速度: ${playerSpeed.value}x"
     }
 
-     fun cycleSpeed() {
-        val currentIndex = playerSpeeds.indexOf(playerSpeed.value).let {
-            if (it >= 0) it else playerSpeeds.indexOf(1.0f)
-        }
+    fun cycleSpeed() {
+        val currentIndex =
+            playerSpeeds.indexOf(playerSpeed.value).let {
+                if (it >= 0) it else playerSpeeds.indexOf(1.0f)
+            }
         val next = playerSpeeds[(currentIndex + 1) % playerSpeeds.size]
         setSpeed(next)
     }
@@ -157,24 +173,29 @@ class PlayerViewModel(
     val playerScale = _playerScale.asStateFlow()
 
     fun setScale(mode: ScaleMode) {
-        Log.i("PlayerViewModel", "set scale: ${mode}")
+        Log.i("PlayerViewModel", "set scale: $mode")
         _playerScale.value = mode
 //        controller.setScaleMode(mode)
         _toastMessage.value = "画面: ${mode.label}"
     }
+
     fun cycleScale() {
         val currentIndex = scaleModes.indexOf(playerScale.value)
         val next = scaleModes[(currentIndex + 1) % scaleModes.size]
         setScale(next)
     }
 
-    fun togglePause() { controller.playPause() }
-
-    private val playerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _isPlaying.value = isPlaying
-        }
+    fun togglePause() {
+        controller.playPause()
     }
+
+    private val playerListener =
+        object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _isPlaying.value = isPlaying
+            }
+        }
+
     init {
         controller.player.addListener(playerListener)
     }
@@ -183,8 +204,9 @@ class PlayerViewModel(
         super.onCleared()
         controller.player.removeListener(playerListener)
     }
+
     fun setLongPressSpeed(speed: Float) {
-        Log.i("PlayerViewModel", "setLongPressSpeed: ${speed}")
+        Log.i("PlayerViewModel", "setLongPressSpeed: $speed")
         _longPressSpeed.value = speed
         _toastMessage.value = "长按播放速度: ${speed}x"
         viewModelScope.launch {
@@ -192,34 +214,43 @@ class PlayerViewModel(
         }
     }
 
-    val showCurrentTime = rep.playbackShowCurrentTime.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, rep.playbackShowCurrentTime.default
-    )
-    val showProgressInfo = rep.playbackShowProgressInfo.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, rep.playbackShowProgressInfo.default
-    )
+    val showCurrentTime =
+        rep.playbackShowCurrentTime.get().stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            rep.playbackShowCurrentTime.default,
+        )
+    val showProgressInfo =
+        rep.playbackShowProgressInfo.get().stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            rep.playbackShowProgressInfo.default,
+        )
 
     fun toggleShowCurrentTime() {
         viewModelScope.launch { rep.playbackShowCurrentTime.set(!showCurrentTime.value) }
     }
+
     fun toggleShowProgressInfo() {
-        viewModelScope.launch{ rep.playbackShowProgressInfo.set(!showProgressInfo.value) }
+        viewModelScope.launch { rep.playbackShowProgressInfo.set(!showProgressInfo.value) }
     }
 }
-
 
 class PlayerViewModelFactory(
     private val configRepository: ConfigRepository,
     private val controller: PlayerController,
     private val media: MediaItem,
     private val episodes: List<MediaItem> = emptyList(),
-
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(PlayerViewModel::class.java)) {
-            return PlayerViewModel(configRepository, controller, media,
-                episodes=episodes) as T
+            return PlayerViewModel(
+                configRepository,
+                controller,
+                media,
+                episodes = episodes,
+            ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

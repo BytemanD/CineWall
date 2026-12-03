@@ -12,5 +12,5 @@ data class ScanResult(
     val removedCount: Int = 0,
     val movies: Int = 0,
     val shows: Int = 0,
-    val errors: List<String> = emptyList()
+    val errors: List<String> = emptyList(),
 )

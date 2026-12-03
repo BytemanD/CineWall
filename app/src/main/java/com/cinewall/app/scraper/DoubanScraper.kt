@@ -20,10 +20,11 @@ private const val DOUBAN_HOST = "https://api.douban.com/v2"
  * TMDb 找不到（或不可用）时作为兜底数据源。
  */
 class DoubanScraper(private val apiKey: String) : MetadataScraper {
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(18, TimeUnit.SECONDS)
-        .build()
+    private val client =
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(18, TimeUnit.SECONDS)
+            .build()
 
     override val isAvailable: Boolean = apiKey.isNotBlank()
 
@@ -40,65 +41,74 @@ class DoubanScraper(private val apiKey: String) : MetadataScraper {
         val genres: List<String>,
         val aka: List<String>,
         val episodeCount: Int?,
-        val durationMs: Long = 0L
+        val durationMs: Long = 0L,
     ) {
-        fun mergedWith(other: Candidate) = copy(
-            year = year ?: other.year,
-            rating = rating ?: other.rating,
-            poster = poster ?: other.poster,
-            backdrop = backdrop ?: other.backdrop,
-            overview = overview ?: other.overview,
-            genres = genres.ifEmpty { other.genres },
-            aka = aka.ifEmpty { other.aka },
-            episodeCount = episodeCount ?: other.episodeCount
-        )
+        fun mergedWith(other: Candidate) =
+            copy(
+                year = year ?: other.year,
+                rating = rating ?: other.rating,
+                poster = poster ?: other.poster,
+                backdrop = backdrop ?: other.backdrop,
+                overview = overview ?: other.overview,
+                genres = genres.ifEmpty { other.genres },
+                aka = aka.ifEmpty { other.aka },
+                episodeCount = episodeCount ?: other.episodeCount,
+            )
     }
 
-    override suspend fun scrape(item: MediaItem): MediaItem = withContext(Dispatchers.Default) {
-        Log.d(
-            "DoubanScraper",
-            "=== scrape start: id=${item.id} fileName=${item.fileName} mediaType=${item.mediaType} " +
-                "title=${item.title} season=${item.seasonNumber} episode=${item.episodeNumber}"
-        )
-        try {
-            val title = TitleMatcher.cleanSearchTitle(
-                item.title.ifBlank { item.fileName }
-            ).ifBlank { item.fileName }
-            Log.d("DoubanScraper", "scrape: cleaned title=$title year=${item.year}")
-            val candidates = search(title, item.year)
-                .filter { if (item.mediaType == MediaType.MOVIE) it.subtype != "tv" else it.subtype == "tv" }
-            Log.d("DoubanScraper", "scrape: search candidates count=${candidates.size}")
-            val match = best(candidates, title, item.year) ?: return@withContext item.copy(
-                scraped = false,
-                source = "douban"
+    override suspend fun scrape(item: MediaItem): MediaItem =
+        withContext(Dispatchers.Default) {
+            Log.d(
+                "DoubanScraper",
+                "=== scrape start: id=${item.id} fileName=${item.fileName} mediaType=${item.mediaType} " +
+                    "title=${item.title} season=${item.seasonNumber} episode=${item.episodeNumber}",
             )
-            val details = try {
-                subject(match.id)?.mergedWith(match) ?: match
+            try {
+                val title =
+                    TitleMatcher.cleanSearchTitle(
+                        item.title.ifBlank { item.fileName },
+                    ).ifBlank { item.fileName }
+                Log.d("DoubanScraper", "scrape: cleaned title=$title year=${item.year}")
+                val candidates =
+                    search(title, item.year)
+                        .filter { if (item.mediaType == MediaType.MOVIE) it.subtype != "tv" else it.subtype == "tv" }
+                Log.d("DoubanScraper", "scrape: search candidates count=${candidates.size}")
+                val match =
+                    best(candidates, title, item.year) ?: return@withContext item.copy(
+                        scraped = false,
+                        source = "douban",
+                    )
+                val details =
+                    try {
+                        subject(match.id)?.mergedWith(match) ?: match
+                    } catch (e: Exception) {
+                        Log.w("DoubanScraper", "subject(${match.id}) failed", e)
+                        match
+                    }
+                Log.d("DoubanScraper", "scrape: matched id=${details.id} title=${details.title} rating=${details.rating}")
+                item.copy(
+                    title = nonEmpty(details.title) ?: title,
+                    year = details.year ?: item.year,
+                    overview = details.overview.orEmpty(),
+                    voteAverage = details.rating ?: 0.0,
+                    posterPath = details.poster.orEmpty(),
+                    backdropPath = details.backdrop.orEmpty(),
+                    genres = details.genres.joinToString(","),
+                    durationMs = if (details.durationMs > 0) details.durationMs else item.durationMs,
+                    scraped = true,
+                    externalId = details.id.toIntOrNull() ?: 0,
+                    source = "douban",
+                )
             } catch (e: Exception) {
-                Log.w("DoubanScraper", "subject(${match.id}) failed", e)
-                match
+                Log.w("DoubanScraper", "Scrape failed for ${item.fileName}", e)
+                item.copy(scraped = false, source = "douban")
             }
-            Log.d("DoubanScraper", "scrape: matched id=${details.id} title=${details.title} rating=${details.rating}")
-            item.copy(
-                title = nonEmpty(details.title) ?: title,
-                year = details.year ?: item.year,
-                overview = details.overview.orEmpty(),
-                voteAverage = details.rating ?: 0.0,
-                posterPath = details.poster.orEmpty(),
-                backdropPath = details.backdrop.orEmpty(),
-                genres = details.genres.joinToString(","),
-                durationMs = if (details.durationMs > 0) details.durationMs else item.durationMs,
-                scraped = true,
-                externalId = details.id.toIntOrNull() ?: 0,
-                source = "douban"
-            )
-        } catch (e: Exception) {
-            Log.w("DoubanScraper", "Scrape failed for ${item.fileName}", e)
-            item.copy(scraped = false, source = "douban")
         }
-    }
 
-    private suspend fun search(title: String, year: Int): List<Candidate> {
+    private suspend fun search(
+        title: String,
+        year: Int,
+    ): List<Candidate> {
         val params = mutableMapOf("q" to title)
         if (year > 0) params["year"] = year.toString()
         val json = post("/movie/search", params)
@@ -112,19 +122,24 @@ class DoubanScraper(private val apiKey: String) : MetadataScraper {
         return parse(json)?.takeIf { it.id.isNotBlank() && it.title.isNotBlank() }
     }
 
-    private suspend fun post(path: String, params: Map<String, String> = emptyMap()): JSONObject =
+    private suspend fun post(
+        path: String,
+        params: Map<String, String> = emptyMap(),
+    ): JSONObject =
         withContext(Dispatchers.IO) {
-            val urlBuilder = "$DOUBAN_HOST$path".toHttpUrl().newBuilder().apply {
-                addQueryParameter("apikey", apiKey)
-                params.forEach { (k, v) -> addQueryParameter(k, v) }
-            }
+            val urlBuilder =
+                "$DOUBAN_HOST$path".toHttpUrl().newBuilder().apply {
+                    addQueryParameter("apikey", apiKey)
+                    params.forEach { (k, v) -> addQueryParameter(k, v) }
+                }
             val url = urlBuilder.build()
-            Log.d("DoubanScraper", "Douban API request: POST ${url.toString()} params=$params")
+            Log.d("DoubanScraper", "Douban API request: POST $url params=$params")
             val body = FormBody.Builder().add("apikey", apiKey).build()
-            val request = Request.Builder().url(url).post(body)
-                .header("Accept", "application/json")
-                .header("apikey", apiKey)
-                .build()
+            val request =
+                Request.Builder().url(url).post(body)
+                    .header("Accept", "application/json")
+                    .header("apikey", apiKey)
+                    .build()
             var lastError: Exception? = null
             repeat(3) { attempt ->
                 try {
@@ -151,9 +166,12 @@ class DoubanScraper(private val apiKey: String) : MetadataScraper {
         val rating = json.optJSONObject("rating")
         val images = json.optJSONObject("images")
         val durations = json.optJSONArray("durations")
-        val durationMs = if (durations != null && durations.length() > 0) {
-            durations.optInt(0, 0) * 60_000L
-        } else 0L
+        val durationMs =
+            if (durations != null && durations.length() > 0) {
+                durations.optInt(0, 0) * 60_000L
+            } else {
+                0L
+            }
         Log.d("DoubanScraper", "parse: id=${json.opt("id")} durationMs=$durationMs")
         return Candidate(
             id = text(json.opt("id")),
@@ -168,30 +186,37 @@ class DoubanScraper(private val apiKey: String) : MetadataScraper {
             genres = names(json.optJSONArray("genres")),
             aka = names(json.optJSONArray("aka")),
             episodeCount = json.opt("episodes_count")?.toString()?.toIntOrNull(),
-            durationMs = durationMs
+            durationMs = durationMs,
         )
     }
 
-    private fun best(candidates: List<Candidate>, title: String, year: Int): Candidate? {
+    private fun best(
+        candidates: List<Candidate>,
+        title: String,
+        year: Int,
+    ): Candidate? {
         if (candidates.isEmpty()) return null
         var best: Candidate? = null
         var bestScore = 0.0
-        val scored = candidates.mapIndexed { index, candidate ->
-            val extra = (candidate.rating ?: 0.0).coerceIn(0.0, 10.0) / 200.0 +
-                (candidates.size - index).toDouble() / (candidates.size * 8)
-            val score = TitleMatcher.score(
-                candidateTitles = listOf(candidate.title, candidate.originalTitle) + candidate.aka,
-                candidateYear = candidate.year,
-                wantedTitle = title,
-                wantedYear = year.takeIf { it > 0 },
-                extra = extra
-            )
-            if (score > bestScore) {
-                bestScore = score
-                best = candidate
+        val scored =
+            candidates.mapIndexed { index, candidate ->
+                val extra =
+                    (candidate.rating ?: 0.0).coerceIn(0.0, 10.0) / 200.0 +
+                        (candidates.size - index).toDouble() / (candidates.size * 8)
+                val score =
+                    TitleMatcher.score(
+                        candidateTitles = listOf(candidate.title, candidate.originalTitle) + candidate.aka,
+                        candidateYear = candidate.year,
+                        wantedTitle = title,
+                        wantedYear = year.takeIf { it > 0 },
+                        extra = extra,
+                    )
+                if (score > bestScore) {
+                    bestScore = score
+                    best = candidate
+                }
+                candidate to score
             }
-            candidate to score
-        }
         if (best != null && bestScore >= TitleMatcher.THRESHOLD) return best
 
         // 弱兜底也必须有一定标题相似度，绝不能因为「拉丁标题」就无脑取第一条，
@@ -206,7 +231,7 @@ class DoubanScraper(private val apiKey: String) : MetadataScraper {
         if (scored.size == 1 && bestScore >= minLooseScore) return scored.first().first
         Log.d(
             "DoubanScraper",
-            "Rejected low-score match for $title (best=$bestScore, results=${candidates.size})"
+            "Rejected low-score match for $title (best=$bestScore, results=${candidates.size})",
         )
         return null
     }

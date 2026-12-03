@@ -10,11 +10,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.cinewall.app.di.AppModule
 import com.cinewall.app.repository.ConfigRepository
-import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.ui.theme.CineWallTheme
+import com.cinewall.app.ui.viewmodels.ConfigViewModel
 
 class PlayerActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 //        if (!AppModule.isInitialized) AppModule.init(applicationContext)
@@ -35,10 +34,11 @@ class PlayerActivity : ComponentActivity() {
                     configRepository = configRepository,
                     onNavigateBack = { finish() },
                     onBrightnessChanged = { value ->
-                        window.attributes = window.attributes.apply {
-                            screenBrightness = value.coerceIn(0.05f, 1f)
-                        }
-                    }
+                        window.attributes =
+                            window.attributes.apply {
+                                screenBrightness = value.coerceIn(0.05f, 1f)
+                            }
+                    },
                 )
             }
         }

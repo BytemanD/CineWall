@@ -11,7 +11,7 @@ import androidx.media3.ui.PlayerView
 @Composable
 fun VideoPlayer(
     controller: PlayerController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Log.i("VideoPlayer", "player.hashCode: ${controller.player.hashCode()}")
     AndroidView(
@@ -20,6 +20,6 @@ fun VideoPlayer(
                 controller.bind(this)
             }
         },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
     )
 }

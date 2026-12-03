@@ -32,12 +32,11 @@ import com.cinewall.app.ui.screen.SettingsScreen
 import com.cinewall.app.ui.theme.CineWallTheme
 import com.cinewall.app.ui.viewmodels.ConfigViewModel
 
-
-
 @Composable
-fun CineWallNavHost(mediaRepository: MediaRepository,
-                    configRepository: ConfigRepository,
-                    configViewModel: ConfigViewModel
+fun CineWallNavHost(
+    mediaRepository: MediaRepository,
+    configRepository: ConfigRepository,
+    configViewModel: ConfigViewModel,
 ) {
     val navController = rememberNavController()
     val hostState = remember { SnackbarHostState() }
@@ -47,9 +46,10 @@ fun CineWallNavHost(mediaRepository: MediaRepository,
         topBar = { TvTopNavigationBar(navController = navController) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
+            modifier =
+                Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize(),
         ) {
             NavHost(
                 navController = navController,
@@ -58,30 +58,30 @@ fun CineWallNavHost(mediaRepository: MediaRepository,
                 enterTransition = {
                     slideInHorizontally(
                         initialOffsetX = { fullWidth -> fullWidth },
-                        animationSpec = tween(durationMillis = 300)
+                        animationSpec = tween(durationMillis = 300),
                     )
                 },
                 // 2. 正向导航：旧页面向左侧滑出
                 exitTransition = {
                     slideOutHorizontally(
                         targetOffsetX = { fullWidth -> -fullWidth },
-                        animationSpec = tween(durationMillis = 300)
+                        animationSpec = tween(durationMillis = 300),
                     )
                 },
                 // 3. 反向导航（返回）：前一个页面从左侧滑入
                 popEnterTransition = {
                     slideInHorizontally(
                         initialOffsetX = { fullWidth -> -fullWidth },
-                        animationSpec = tween(durationMillis = 300)
+                        animationSpec = tween(durationMillis = 300),
                     )
                 },
                 // 4. 反向导航（返回）：当前页面向右侧滑出
                 popExitTransition = {
                     slideOutHorizontally(
                         targetOffsetX = { fullWidth -> fullWidth },
-                        animationSpec = tween(durationMillis = 300)
+                        animationSpec = tween(durationMillis = 300),
                     )
-                }
+                },
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
@@ -100,7 +100,7 @@ fun CineWallNavHost(mediaRepository: MediaRepository,
                                 popUpTo(Routes.HOME) { inclusive = false }
                                 launchSingleTop = true
                             }
-                        }
+                        },
                     )
                 }
                 composable(Routes.LIBRARY) { entry ->
@@ -111,16 +111,17 @@ fun CineWallNavHost(mediaRepository: MediaRepository,
                         onOpenDetail = { item -> navController.navigate(Routes.detail(item.id)) },
                         onNavigateToSetting = {
                             navController.navigate(Routes.SETTINGS) {
-                            popUpTo(Routes.LIBRARY) { inclusive = false }
-                            launchSingleTop = true
-                        } },
+                                popUpTo(Routes.LIBRARY) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        },
                     )
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
                         repository = mediaRepository,
                         configRepository = configRepository,
-                        viewModel = configViewModel
+                        viewModel = configViewModel,
                     )
                 }
                 composable(Routes.DETAIL) { entry ->
@@ -128,19 +129,19 @@ fun CineWallNavHost(mediaRepository: MediaRepository,
                         mediaId = entry.arguments?.getString("mediaId").orEmpty(),
                         repository = mediaRepository,
                         onPlay = { item -> navController.navigate(Routes.player(item.id)) },
-                        onNavigateBack = { navController.popBackStack() }
+                        onNavigateBack = { navController.popBackStack() },
                     )
                 }
                 composable(
                     route = Routes.PLAYER,
-                    arguments = listOf(navArgument("mediaId") { type = NavType.StringType })
+                    arguments = listOf(navArgument("mediaId") { type = NavType.StringType }),
                 ) { entry ->
                     CineWallTheme(configViewModel, darkMode = true) {
                         PlayerScreen(
                             mediaId = entry.arguments?.getString("mediaId").orEmpty(),
                             repository = mediaRepository,
                             configRepository = configRepository,
-                            onNavigateBack = { navController.popBackStack() }
+                            onNavigateBack = { navController.popBackStack() },
                         )
                     }
                 }
@@ -154,12 +155,13 @@ fun CineWallNavHost(mediaRepository: MediaRepository,
         // 全局唯一收集点：一条显示完/顶掉，自然串行
         LaunchedEffect(Unit) {
             GlobalSnackBar.requests.collect { req ->
-                val result = hostState.showSnackbar(
-                    message = req.message,
-                    actionLabel = req.actionLabel,
-                )
+                val result =
+                    hostState.showSnackbar(
+                        message = req.message,
+                        actionLabel = req.actionLabel,
+                    )
                 if (result == SnackbarResult.ActionPerformed) {
-                    req.onAction()                       // 点了"撤销"才执行
+                    req.onAction() // 点了"撤销"才执行
                 }
             }
         }

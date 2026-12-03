@@ -1,10 +1,10 @@
 package com.cinewall.app.ui.player
 
-import android.util.Log
 import android.content.Context
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
@@ -34,38 +34,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.C
 import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.model.PlaybackSettings
+import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.scanner.TvShowMatcher
 import com.cinewall.app.ui.components.tvTouchClick
-import com.cinewall.app.utils.SubtitleFinder
-import androidx.media3.common.C
-import androidx.media3.common.MediaItem as ExoMediaItem
-import kotlinx.coroutines.delay
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import java.util.Date
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.cinewall.app.repository.ConfigRepository
-import com.cinewall.app.ui.components.bindKeyEvents
 import com.cinewall.app.ui.viewmodels.PlayerViewModel
 import com.cinewall.app.ui.viewmodels.PlayerViewModelFactory
+import com.cinewall.app.utils.SubtitleFinder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import androidx.media3.common.MediaItem as ExoMediaItem
 
 @Composable
 fun PlayerScreen(
@@ -88,24 +84,28 @@ fun PlayerScreen(
 
     val item = all.firstOrNull { it.id == currentId }
     if (item == null) {
-        return Text("media not found: ${currentId}, all.size: $all")
+        return Text("media not found: $currentId, all.size: $all")
     }
     // 同剧名剧集按季/集排序，供上一集/下一集和播完连播使用
-    val episodes = remember(all, item) {
-        if (item.mediaType != MediaType.TV_SHOW) {
-            emptyList()
-        } else {
-            val showTitle = TvShowMatcher.showTitle(item.fileName)
-            all.filter {
-                it.mediaType == MediaType.TV_SHOW &&
+    val episodes =
+        remember(all, item) {
+            if (item.mediaType != MediaType.TV_SHOW) {
+                emptyList()
+            } else {
+                val showTitle = TvShowMatcher.showTitle(item.fileName)
+                all.filter {
+                    it.mediaType == MediaType.TV_SHOW &&
                         TvShowMatcher.showTitle(it.fileName) == showTitle
-            }.sortedWith(compareBy<com.cinewall.app.model.MediaItem> { it.seasonNumber }
-                .thenBy { it.episodeNumber })
+                }.sortedWith(
+                    compareBy<com.cinewall.app.model.MediaItem> { it.seasonNumber }
+                        .thenBy { it.episodeNumber },
+                )
+            }
         }
-    }
-    val viewModel: PlayerViewModel = viewModel(
-        factory = PlayerViewModelFactory(configRepository, controller, item, episodes)
-    )
+    val viewModel: PlayerViewModel =
+        viewModel(
+            factory = PlayerViewModelFactory(configRepository, controller, item, episodes),
+        )
 
     val currentIndex = episodes.indexOfFirst { it.id == currentId }
     val nextId = episodes.getOrNull(currentIndex + 1)?.id
@@ -130,46 +130,50 @@ fun PlayerScreen(
                     fileName = item.fileName,
                     filePath = filePath,
                     settings = settings,
-                    initialPositionMs = remember(currentId) {
-                        repository.loadPlaybackPosition(currentId)
-                    },
+                    initialPositionMs =
+                        remember(currentId) {
+                            repository.loadPlaybackPosition(currentId)
+                        },
                     previousId = previousId,
                     nextId = nextId,
                     viewModel = viewModel,
-                    episodes = remember(episodes, currentId) {
-                        episodes.map { episode ->
-                            val number = if (episode.seasonNumber > 0 || episode.episodeNumber > 0) {
-                                "S%02dE%02d ".format(episode.seasonNumber, episode.episodeNumber)
-                            } else {
-                                ""
+                    episodes =
+                        remember(episodes, currentId) {
+                            episodes.map { episode ->
+                                val number =
+                                    if (episode.seasonNumber > 0 || episode.episodeNumber > 0) {
+                                        "S%02dE%02d ".format(episode.seasonNumber, episode.episodeNumber)
+                                    } else {
+                                        ""
+                                    }
+                                EpisodeOption(
+                                    id = episode.id,
+                                    label = number + episode.episodeTitle.ifBlank { episode.displayTitle },
+                                    current = episode.id == currentId,
+                                )
                             }
-                            EpisodeOption(
-                                id = episode.id,
-                                label = number + episode.episodeTitle.ifBlank { episode.displayTitle },
-                                current = episode.id == currentId
-                            )
-                        }
-                    },
+                        },
                     onSwitchEpisode = { currentId = it },
                     onNavigateBack = onNavigateBack,
                     onBrightnessChanged = onBrightnessChanged,
                     onSavePosition = { positionMs ->
                         repository.savePlaybackPosition(currentId, positionMs)
                     },
-                    onUpdateSettings = { transform -> updateSettings(transform) }
+                    onUpdateSettings = { transform -> updateSettings(transform) },
                 )
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp)
-                    .focusRequester(focusRequester)
-                    .focusable(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier =
+                    Modifier.fillMaxSize().padding(24.dp)
+                        .focusRequester(focusRequester)
+                        .focusable(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     "无法播放该媒体文件",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
+                    color = Color.White,
                 )
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = onNavigateBack, modifier = Modifier.tvTouchClick(onNavigateBack)) {
@@ -205,7 +209,7 @@ private fun PlaybackContent(
     onNavigateBack: () -> Unit,
     onBrightnessChanged: (Float) -> Unit,
     onSavePosition: (Long) -> Unit,
-    onUpdateSettings: ((PlaybackSettings) -> PlaybackSettings) -> Unit
+    onUpdateSettings: ((PlaybackSettings) -> PlaybackSettings) -> Unit,
 ) {
 //    val rootFocus = remember { FocusRequester() }
 //
@@ -258,21 +262,21 @@ private fun PlaybackContent(
     }
 
     fun openPanel() {
-        Log.i("APP", "openPanel: ${panelOpen}")
+        Log.i("APP", "openPanel: $panelOpen")
 
         panelOpen = true
         controlsVisible = false
     }
 
     fun togglePanel() {
-        Log.i("APP", "togglePanel panelOpen: ${panelOpen}")
+        Log.i("APP", "togglePanel panelOpen: $panelOpen")
         if (panelOpen) panelOpen = false else openPanel()
     }
 
     LifecycleStartEffect(Unit) {
         controller.play()
         onStopOrDispose {
-            controller.pause()      // 只暂停，保留进度，回前台秒续播
+            controller.pause() // 只暂停，保留进度，回前台秒续播
         }
     }
     DisposableEffect(Unit) {
@@ -306,8 +310,8 @@ private fun PlaybackContent(
                         ExoMediaItem.SubtitleConfiguration.Builder(subtitle.uri)
                             .setMimeType(subtitle.mimeType)
                             .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                            .build()
-                    )
+                            .build(),
+                    ),
                 )
             }
         }
@@ -316,7 +320,7 @@ private fun PlaybackContent(
             builder.build(),
             speed,
             viewModel.playerScale.value,
-            initialPositionMs
+            initialPositionMs,
         )
     }
 
@@ -381,7 +385,7 @@ private fun PlaybackContent(
         audioManager.setStreamVolume(
             AudioManager.STREAM_MUSIC,
             (next * maxVolume).roundToInt(),
-            0
+            0,
         )
         adjustment = AdjustmentInfo(AdjustmentKind.VOLUME, next)
     }
@@ -407,11 +411,12 @@ private fun PlaybackContent(
     fun endSeek() {
         if (seekBase != null) {
             controller.seekTo(seekTarget)
-            toast = if (seekDelta >= 0) {
-                "前进 ${formatTime(abs(seekDelta))}"
-            } else {
-                "后退 ${formatTime(abs(seekDelta))}"
-            }
+            toast =
+                if (seekDelta >= 0) {
+                    "前进 ${formatTime(abs(seekDelta))}"
+                } else {
+                    "后退 ${formatTime(abs(seekDelta))}"
+                }
         }
         seekBase = null
         seekHud = ""
@@ -436,12 +441,14 @@ private fun PlaybackContent(
         controlsVisible = true
     }
 
-    val textTracks = remember(panelOpen, tracksVersion) {
-        if (panelOpen) controller.trackOptions(C.TRACK_TYPE_TEXT) else emptyList()
-    }
-    val audioTracks = remember(panelOpen, tracksVersion) {
-        if (panelOpen) controller.trackOptions(C.TRACK_TYPE_AUDIO) else emptyList()
-    }
+    val textTracks =
+        remember(panelOpen, tracksVersion) {
+            if (panelOpen) controller.trackOptions(C.TRACK_TYPE_TEXT) else emptyList()
+        }
+    val audioTracks =
+        remember(panelOpen, tracksVersion) {
+            if (panelOpen) controller.trackOptions(C.TRACK_TYPE_AUDIO) else emptyList()
+        }
 
     LaunchedEffect(Unit) {
         Log.i("APP", "controls visible")
@@ -450,68 +457,68 @@ private fun PlaybackContent(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .focusRequester(viewModel.rootFocus.collectAsState().value)
-            .focusable()
-            .onKeyEvent { event ->
-                if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
-                val keyCode = event.key.nativeKeyCode
-                Log.i(
-                    "PlaybackContent",
-                    "KeyUp: ${event.type} key=${keyCode} KeyEvent.KEYCODE_BACK=${KeyEvent.KEYCODE_BACK}"
-                )
-                if (keyCode == KeyEvent.KEYCODE_BACK) {
-                    if (viewModel.showControl.value) {
-                        Log.i("PlaybackContent", "call closeControl")
-                        viewModel.closeControl()
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .focusRequester(viewModel.rootFocus.collectAsState().value)
+                .focusable()
+                .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+                    val keyCode = event.key.nativeKeyCode
+                    Log.i(
+                        "PlaybackContent",
+                        "KeyUp: ${event.type} key=$keyCode KeyEvent.KEYCODE_BACK=${KeyEvent.KEYCODE_BACK}",
+                    )
+                    if (keyCode == KeyEvent.KEYCODE_BACK) {
+                        if (viewModel.showControl.value) {
+                            Log.i("PlaybackContent", "call closeControl")
+                            viewModel.closeControl()
+                            return@onKeyEvent true
+                        }
+                        if (viewModel.showPanel.value) {
+                            Log.i("PlaybackContent", "call closePanel")
+                            viewModel.closePanel()
+                            return@onKeyEvent true
+                        }
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                        controller.playPause()
                         return@onKeyEvent true
                     }
-                    if (viewModel.showPanel.value) {
-                        Log.i("PlaybackContent", "call closePanel")
-                        viewModel.closePanel()
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+                        controller.playPause()
                         return@onKeyEvent true
                     }
-
-                }
-                if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
-                    controller.playPause()
-                    return@onKeyEvent true
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
-                    controller.playPause()
-                    return@onKeyEvent true
-                }
-                // 菜单键始终开关配置面板，优先级最高
-                if (keyCode == KeyEvent.KEYCODE_MENU) {
-                    viewModel.togglePanel()
-                    return@onKeyEvent true
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    if (viewModel.showPanel.value) {
-                        return@onKeyEvent false
+                    // 菜单键始终开关配置面板，优先级最高
+                    if (keyCode == KeyEvent.KEYCODE_MENU) {
+                        viewModel.togglePanel()
+                        return@onKeyEvent true
                     }
-                    viewModel.toggleControl()
-                    return@onKeyEvent true
-                }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        if (viewModel.showPanel.value) {
+                            return@onKeyEvent false
+                        }
+                        viewModel.toggleControl()
+                        return@onKeyEvent true
+                    }
 //                快进
-                if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    if (viewModel.showPanel.value || viewModel.showControl.value) {
-                        return@onKeyEvent false
+                    if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        if (viewModel.showPanel.value || viewModel.showControl.value) {
+                            return@onKeyEvent false
+                        }
+                        controller.seekBy(currentSettings.seekStepSeconds * 1000L)
+                        return@onKeyEvent true
                     }
-                    controller.seekBy(currentSettings.seekStepSeconds * 1000L)
-                    return@onKeyEvent true
-                }
 //                快退
-                if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND || keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    if (viewModel.showPanel.value || viewModel.showControl.value) {
-                        return@onKeyEvent false
+                    if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND || keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                        if (viewModel.showPanel.value || viewModel.showControl.value) {
+                            return@onKeyEvent false
+                        }
+                        controller.seekBy(-currentSettings.seekStepSeconds * 1000L)
+                        return@onKeyEvent true
                     }
-                    controller.seekBy(-currentSettings.seekStepSeconds * 1000L)
-                    return@onKeyEvent true
-                }
-                return@onKeyEvent false
-            }
+                    return@onKeyEvent false
+                },
     ) {
         VideoPlayerNew(viewModel)
         CenterToast(viewModel)
@@ -519,12 +526,12 @@ private fun PlaybackContent(
         AnimatedVisibility(
             visible = viewModel.showPanel.collectAsState().value,
             modifier = Modifier.align(Alignment.CenterEnd),
-            enter = slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth }  ),
-            exit = slideOutHorizontally(targetOffsetX = { fullWidth -> fullWidth }  ),
+            enter = slideInHorizontally(initialOffsetX = { fullWidth -> fullWidth }),
+            exit = slideOutHorizontally(targetOffsetX = { fullWidth -> fullWidth }),
         ) {
             SettingsMenu(
                 settings = currentSettings,
-                onUpdateSettings= onUpdateSettings,
+                onUpdateSettings = onUpdateSettings,
                 textTracks = textTracks,
                 audioTracks = audioTracks,
                 brightness = if (brightness < 0f) 0.5f else brightness,
@@ -586,7 +593,7 @@ private fun PlaybackContent(
                     onUpdateSettings { it.copy(showProgressInfo = !it.showProgressInfo) }
                 },
                 viewModel = viewModel,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
@@ -603,7 +610,7 @@ private fun PlaybackContent(
             onSeekStart = { startSeek() },
             onSeekPreview = { previewSeek(it) },
             onSeekEnd = { endSeek() },
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier.matchParentSize(),
         )
 
         SeekHud(seekHud, modifier = Modifier.fillMaxSize())
@@ -620,7 +627,7 @@ private fun PlaybackContent(
                     }
                 },
                 onDismiss = { episodePickerOpen = false },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

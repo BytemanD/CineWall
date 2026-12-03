@@ -8,8 +8,9 @@ interface MetadataScraper {
     suspend fun scrape(item: MediaItem): MediaItem
 
     /** 批量刮削 */
-    suspend fun scrapeAll(items: List<MediaItem>,
-                          updateProgress: (Int) -> Unit = {}
+    suspend fun scrapeAll(
+        items: List<MediaItem>,
+        updateProgress: (Int) -> Unit = {},
     ): List<MediaItem> {
         var completed = 0
         return items.map {
@@ -28,6 +29,5 @@ interface MetadataScraper {
 object LocalScraper : MetadataScraper {
     override val isAvailable: Boolean = true
 
-    override suspend fun scrape(item: MediaItem): MediaItem =
-        item.copy(scraped = false, source = "local")
+    override suspend fun scrape(item: MediaItem): MediaItem = item.copy(scraped = false, source = "local")
 }

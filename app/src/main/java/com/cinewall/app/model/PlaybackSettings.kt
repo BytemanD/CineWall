@@ -24,4 +24,3 @@ data class PlaybackSettings(
     /** 播放时在右上角显示视频进度 */
     val showProgressInfo: Boolean = true,
 )
-

@@ -29,41 +29,49 @@ fun MediaShelf(
     title: String,
     items: List<MediaItem>,
     onOpen: (MediaItem) -> Unit,
-    onSeeAll: (() -> Unit)? = null
+    onSeeAll: (() -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = title, style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
 
             Spacer(Modifier.weight(1f))
             if (onSeeAll != null) {
                 Surface(
                     onClick = onSeeAll,
                     modifier = Modifier.padding(horizontal = 4.dp).tvTouchClick(onSeeAll),
-                    colors = ClickableSurfaceDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                        focusedContentColor = Color.White,
-                    ),
-//                    tonalElevation = 40.dp
-                    glow = ClickableSurfaceDefaults.glow(
-                        focusedGlow = Glow(Color.Gray, 14.dp)
-                    )
+                    colors =
+                        ClickableSurfaceDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                            focusedContentColor = Color.White,
+                        ),
+                    //                    tonalElevation = 40.dp
+                    glow =
+                        ClickableSurfaceDefaults.glow(
+                            focusedGlow = Glow(Color.Gray, 14.dp),
+                        ),
                 ) {
-                    LabelText("全部 · ${items.size} →",
+                    LabelText(
+                        "全部 · ${items.size} →",
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        size = TextSize.Large, color = Color.Unspecified)
+                        size = TextSize.Large,
+                        color = Color.Unspecified,
+                    )
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         ) {
             items(items.take(14), key = { it.id }) { item ->
                 TvPosterCard(item = item, onClick = { onOpen(item) })

@@ -3,10 +3,6 @@ package com.cinewall.app.ui.screen
 import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -57,16 +57,15 @@ import com.cinewall.app.ui.components.AlertType
 import com.cinewall.app.ui.components.ConfirmDialog
 import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.FolderPickerDialog
-import com.cinewall.app.ui.components.SettingCardListRow
 import com.cinewall.app.ui.components.PrimaryTvButton
 import com.cinewall.app.ui.components.SecondaryTvButton
+import com.cinewall.app.ui.components.SettingCardListRow
 import com.cinewall.app.ui.components.SettingRadioGroupRow
 import com.cinewall.app.ui.components.SettingSwitchRow
 import com.cinewall.app.ui.components.tvTouchClick
-import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.ui.theme.LocalThemePalette
-import com.cinewall.app.ui.theme.ThemeMode
 import com.cinewall.app.ui.theme.ThemePalette
+import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.utils.FriendlyPath
 import com.cinewall.app.utils.StoragePermissions
 import kotlinx.coroutines.launch
@@ -77,7 +76,7 @@ fun SettingsScreen(
     repository: MediaRepository,
     configRepository: ConfigRepository,
     modifier: Modifier = Modifier,
-    viewModel: ConfigViewModel = ConfigViewModel(configRepository)
+    viewModel: ConfigViewModel = ConfigViewModel(configRepository),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -114,13 +113,14 @@ fun SettingsScreen(
     val playbackShowProgressInfo by viewModel.playbackShowProgressInfo.collectAsState()
     val autoSubtitle by viewModel.autoSubtitle.collectAsState(initial = configRepository.autoSubtitle.default)
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        mediaGranted = result.values.all { it }
-        allFilesGranted = StoragePermissions.hasAllFilesAccess(context)
-        status = if (mediaGranted) "媒体文件读取权限已授予" else "未授予媒体文件读取权限"
-    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { result ->
+            mediaGranted = result.values.all { it }
+            allFilesGranted = StoragePermissions.hasAllFilesAccess(context)
+            status = if (mediaGranted) "媒体文件读取权限已授予" else "未授予媒体文件读取权限"
+        }
 
     // 从系统设置页返回后自动刷新权限状态，不需要用户手动重进设置页
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -137,16 +137,19 @@ fun SettingsScreen(
         viewModel.updateThemePalette(palette)
     }
 
-    Box(modifier = modifier
-        .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)) {
-
-        Column(
-            modifier = Modifier
+    Box(
+        modifier =
+            modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 56.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .background(MaterialTheme.colorScheme.background),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 56.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // —— 外观：主题模式 + 主题配色置于同一张卡片 ——
             SettingsCard(title = "主题", subtitle = "明暗 & 配色，立即生效") {
@@ -164,13 +167,14 @@ fun SettingsScreen(
                         subtitle = "内置 TV 配色",
                         items = palettes,
                         selected = palettes.indexOfFirst { it.id == themePalette },
-                        onSelect = { v -> viewModel.updateThemePalette(palettes[v].id) }
+                        onSelect = { v -> viewModel.updateThemePalette(palettes[v].id) },
                     ) { option, selected, onClick ->
                         Card(
                             onClick = onClick,
-                            modifier = Modifier
-                                .weight(1f)
-                                .tvTouchClick(onClick),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .tvTouchClick(onClick),
                             scale = CardDefaults.scale(focusedScale = 1.02f),
                         ) {
                             Row(Modifier.padding(16.dp)) {
@@ -179,7 +183,7 @@ fun SettingsScreen(
                                         option.label,
                                         style = MaterialTheme.typography.titleMedium,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
@@ -187,7 +191,7 @@ fun SettingsScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 Spacer(Modifier.weight(1f))
@@ -196,25 +200,33 @@ fun SettingsScreen(
                                         .size(16.dp)
                                         .clip(CircleShape)
                                         .background(Color(option.primary)),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     if (selected) {
                                         Icon(
                                             imageVector = Icons.Filled.Check,
                                             contentDescription = "当前使用",
-                                            tint = Color.White
+                                            tint = Color.White,
                                         )
                                     }
                                 }
                             }
                         }
                     }
+                    SettingRadioGroupRow(
+                        label = "字体大小",
+                        subtitle = "设置应用字体大小",
+                        items = viewModel.textSizes.keys.map { it to it },
+                        selected = viewModel.textSize.collectAsState().value,
+                        onSelect = { v -> viewModel.updateTextSize(v) },
+                    )
                 }
             }
 
-            val posterScrollDelay = ConfigLoader.CONF.ui.posterScrollDelay.map {
-                "${it / 1000}秒" to it
-            }
+            val posterScrollDelay =
+                ConfigLoader.CONF.ui.posterScrollDelay.map {
+                    "${it / 1000}秒" to it
+                }
             SettingsCard(title = "应用", subtitle = "应用配置") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingRadioGroupRow(
@@ -222,7 +234,7 @@ fun SettingsScreen(
                         subtitle = "海报墙轮播间隔时间",
                         items = posterScrollDelay,
                         selected = autoScrollDelay,
-                        onSelect = { v -> viewModel.updateAutoScrollDelay(v) }
+                        onSelect = { v -> viewModel.updateAutoScrollDelay(v) },
                     )
                     SettingSwitchRow(
                         label = "启动后自动扫描",
@@ -230,7 +242,7 @@ fun SettingsScreen(
                         checked = autoScanAfterStarted,
                         onCheckedChange = { checked ->
                             viewModel.updateAutoScanAfterStarted(checked)
-                        }
+                        },
                     )
                     SettingSwitchRow(
                         label = "扫描后自动刮削",
@@ -238,7 +250,7 @@ fun SettingsScreen(
                         checked = autoScrapAfterScan,
                         onCheckedChange = { checked ->
                             viewModel.updateAutoScrapAfterScan(checked)
-                        }
+                        },
                     )
                 }
             }
@@ -252,7 +264,7 @@ fun SettingsScreen(
                         checked = autoSubtitle,
                         onCheckedChange = { checked ->
                             viewModel.updateAutoSubtitle(checked)
-                        }
+                        },
                     )
                     SettingSwitchRow(
                         label = "自动播放下一集",
@@ -260,20 +272,20 @@ fun SettingsScreen(
                         checked = playbackAutoNext,
                         onCheckedChange = { checked ->
                             viewModel.updatePlaybackAutoNext(checked)
-                        }
+                        },
                     )
                     SettingSwitchRow(
                         label = "记住播放速度",
                         subtitle = "把播放器里调整过的倍速保存下来",
                         checked = playbackRememberSpeed,
-                        onCheckedChange = { checked -> viewModel.updatePlaybackRememberSpeed(checked) }
+                        onCheckedChange = { checked -> viewModel.updatePlaybackRememberSpeed(checked) },
                     )
                     SettingRadioGroupRow(
                         label = "默认播放速度",
                         subtitle = "当前 $playbackSpeed x",
                         items = viewModel.speeds,
                         selected = playbackSpeed,
-                        onSelect = { viewModel.updatePlaybackSpeed(it) }
+                        onSelect = { viewModel.updatePlaybackSpeed(it) },
                     )
                 }
             }
@@ -285,7 +297,7 @@ fun SettingsScreen(
                         Text(
                             "还没有添加任何文件夹",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         folders.forEach { uri: String ->
@@ -294,14 +306,15 @@ fun SettingsScreen(
                             Card(
                                 requestRemove,
                                 scale = CardDefaults.scale(focusedScale = 1.02f),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .tvTouchClick(requestRemove),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .tvTouchClick(requestRemove),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 ) {
                                     Icon(imageVector = Icons.Outlined.Folder, contentDescription = "")
                                     Text(
@@ -310,15 +323,16 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(vertical = 4.dp)
+                                        modifier =
+                                            Modifier
+                                                .weight(1f)
+                                                .padding(vertical = 4.dp),
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Icon(
                                         painter = painterResource(android.R.drawable.ic_menu_delete),
                                         contentDescription = "移除文件夹",
-                                        tint = danger
+                                        tint = danger,
                                     )
                                 }
                             }
@@ -326,9 +340,10 @@ fun SettingsScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Spacer(Modifier.weight(1f))
-                        DefaultBtn(onClick = { showFolderPicker = true },
+                        DefaultBtn(
+                            onClick = { showFolderPicker = true },
                             label = "文件夹",
-                            icon = Icons.Filled.Add
+                            icon = Icons.Filled.Add,
                         )
                         PrimaryTvButton(label = "清空", onClick = {
                             repository.saveScanFolders(emptyList())
@@ -348,25 +363,35 @@ fun SettingsScreen(
 
             SettingsCard(
                 title = "存储权限",
-                subtitle = "扫描本地磁盘和 U 盘中的视频需要以下权限"
+                subtitle = "扫描本地磁盘和 U 盘中的视频需要以下权限",
             ) {
                 Alert(
                     "${ if (mediaGranted) "已" else "未" }获取媒体文件读取权限",
                     type = if (mediaGranted) AlertType.SUCCESS else AlertType.ERROR,
-                    onClick = if (mediaGranted != true) {{
-                        permissionLauncher.launch(StoragePermissions.mediaPermissions())
-                    }} else { null },
+                    onClick =
+                        if (mediaGranted != true) {
+                            {
+                                permissionLauncher.launch(StoragePermissions.mediaPermissions())
+                            } 
+                        } else {
+                            null
+                        },
                 )
                 Alert(
                     "${ if (allFilesGranted) "已" else "未" }获取所有文件访问权限",
                     type = if (allFilesGranted) AlertType.SUCCESS else AlertType.ERROR,
-                    onClick = if (allFilesGranted != true) {{ requestAllFilesGranted() }} else { null },
+                    onClick =
+                        if (allFilesGranted != true) {
+                            { requestAllFilesGranted() } 
+                        } else {
+                            null
+                        },
                 )
             }
 
             SettingsCard(
                 title = "刮削",
-                subtitle = "元数据来源：TMDb 优先，失败时自动改用豆瓣 · 语言：${TmdbLanguage.fromCode(tmdbLanguage).label}"
+                subtitle = "元数据来源：TMDb 优先，失败时自动改用豆瓣 · 语言：${TmdbLanguage.fromCode(tmdbLanguage).label}",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Alert("TMDb API", type = if (ConfigLoader.CONF.tmdb.apiKey != null) AlertType.SUCCESS else AlertType.ERROR)
@@ -378,11 +403,11 @@ fun SettingsScreen(
                         selected = TmdbLanguage.fromCode(tmdbLanguage).code,
                         onSelect = { code ->
                             viewModel.updateTmdbLanguage(code)
-                        }
+                        },
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Spacer(Modifier.weight(1f))
                         TvButton(label = "重新刮削全部（覆盖现有元数据）", onClick = {
@@ -401,7 +426,7 @@ fun SettingsScreen(
                     text = status,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(bottom = 32.dp)
+                    modifier = Modifier.padding(bottom = 32.dp),
                 )
             }
         }
@@ -419,7 +444,7 @@ fun SettingsScreen(
                 status = "已移除：${FriendlyPath.folderLabel(folder)}"
                 pendingRemoveFolder = null
             },
-            onDismiss = { pendingRemoveFolder = null }
+            onDismiss = { pendingRemoveFolder = null },
         )
     }
 
@@ -439,10 +464,9 @@ fun SettingsScreen(
                 }
                 status = "已添加：${FriendlyPath.folderLabel(path)}"
                 showFolderPicker = false
-            }
+            },
         )
     }
-
 }
 
 @Composable
@@ -450,7 +474,7 @@ private fun SettingsCard(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
-    content: (@Composable () -> Unit)? = null
+    content: (@Composable () -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
         Column(
@@ -458,18 +482,20 @@ private fun SettingsCard(
         ) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (content != null) {
                 Spacer(Modifier.height(18.dp))
-                Column(modifier = Modifier.padding(horizontal = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     content()
                 }
             }
@@ -479,19 +505,23 @@ private fun SettingsCard(
 
 /** 刮削配置项：左侧名称，右侧 icon + 可用状态。 */
 @Composable
-private fun ConfigStatusRow(label: String, available: Boolean) {
+private fun ConfigStatusRow(
+    label: String,
+    available: Boolean,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
         ConfigStatus(available)
     }
@@ -504,34 +534,37 @@ private fun ConfigStatus(available: Boolean) {
     val color = if (available) Color(semantic.success) else Color(semantic.danger)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
             imageVector = if (available) Icons.Filled.Check else Icons.Filled.Close,
             contentDescription = if (available) "可用" else "不可用",
             modifier = Modifier.size(20.dp),
-            tint = color
+            tint = color,
         )
         Text(
             text = if (available) "可用" else "不可用",
             style = MaterialTheme.typography.labelLarge,
-            color = color
+            color = color,
         )
     }
 }
 
 @Composable
-private fun PermissionChip(label: String, granted: Boolean) {
+private fun PermissionChip(
+    label: String,
+    granted: Boolean,
+) {
     val semantic = LocalThemePalette.current
     Surface(
         shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.padding(vertical = 2.dp)
+        modifier = Modifier.padding(vertical = 2.dp),
     ) {
         Text(
             text = if (granted) "✓ $label" else "✗ $label",
             style = MaterialTheme.typography.labelLarge,
             color = if (granted) Color(semantic.success) else Color(semantic.danger),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
 }

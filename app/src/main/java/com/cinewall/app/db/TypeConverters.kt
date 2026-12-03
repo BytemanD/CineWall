@@ -17,6 +17,5 @@ class MediaTypeConverter {
     fun fromMediaType(value: MediaType?): String? = value?.name
 
     @TypeConverter
-    fun toMediaType(value: String?): MediaType =
-        value?.let { runCatching { MediaType.valueOf(it) }.getOrNull() } ?: MediaType.MOVIE
+    fun toMediaType(value: String?): MediaType = value?.let { runCatching { MediaType.valueOf(it) }.getOrNull() } ?: MediaType.MOVIE
 }

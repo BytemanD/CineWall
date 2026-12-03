@@ -18,47 +18,53 @@ import androidx.compose.ui.input.pointer.pointerInput
  * 不处理手指触摸，所以在平板/手机上点按钮没有反应。
  * 这里用 pointerInput 单独监听轻触，不影响原有的 D-Pad 焦点导航。
  */
-fun Modifier.tvTouchClick(onClick: () -> Unit): Modifier = this.then(
-    Modifier.pointerInput(onClick) {
-        detectTapGestures(onTap = { onClick() })
-    }
-)
+fun Modifier.tvTouchClick(onClick: () -> Unit): Modifier =
+    this.then(
+        Modifier.pointerInput(onClick) {
+            detectTapGestures(onTap = { onClick() })
+        },
+    )
 
 // 处理 返回按键
-fun Modifier.bindBackKeyEvent(onClick: () -> Unit): Modifier = this.then(
-    this.onKeyEvent { event ->
-        Log.i("APP", "onPreviewKeyEvent: key=${event.key} type=${event.type}")
-        if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
-        val keyCode = event.key.nativeKeyCode
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            onClick()
-            return@onKeyEvent true
-        }
-        return@onKeyEvent false
-    }
-)
-
-val DAPD_KEYS = listOf(
-    KeyEvent.KEYCODE_DPAD_UP,
-    KeyEvent.KEYCODE_DPAD_UP_LEFT,
-    KeyEvent.KEYCODE_DPAD_UP_RIGHT,
-    KeyEvent.KEYCODE_DPAD_DOWN,
-    KeyEvent.KEYCODE_DPAD_DOWN_LEFT,
-    KeyEvent.KEYCODE_DPAD_DOWN_RIGHT,
-    KeyEvent.KEYCODE_DPAD_LEFT,
-    KeyEvent.KEYCODE_DPAD_RIGHT,
-)
-
-fun Modifier.bindKeyEvents(actions: Map<Int, () -> Unit>,
-                           returnDefault: Boolean = false): Modifier = this.then(
-    this.onKeyEvent { event ->
-        val keyCode = event.key.nativeKeyCode
-        if (actions.containsKey(keyCode)) {
-            if (event.type == KeyEventType.KeyDown) {
-                actions[keyCode]?.let { it() };
+fun Modifier.bindBackKeyEvent(onClick: () -> Unit): Modifier =
+    this.then(
+        this.onKeyEvent { event ->
+            Log.i("APP", "onPreviewKeyEvent: key=${event.key} type=${event.type}")
+            if (event.type != KeyEventType.KeyUp) return@onKeyEvent false
+            val keyCode = event.key.nativeKeyCode
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                onClick()
+                return@onKeyEvent true
             }
-            return@onKeyEvent true
-        }
-        return@onKeyEvent returnDefault
-    }
-)
+            return@onKeyEvent false
+        },
+    )
+
+val DAPD_KEYS =
+    listOf(
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_UP_LEFT,
+        KeyEvent.KEYCODE_DPAD_UP_RIGHT,
+        KeyEvent.KEYCODE_DPAD_DOWN,
+        KeyEvent.KEYCODE_DPAD_DOWN_LEFT,
+        KeyEvent.KEYCODE_DPAD_DOWN_RIGHT,
+        KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT,
+    )
+
+fun Modifier.bindKeyEvents(
+    actions: Map<Int, () -> Unit>,
+    returnDefault: Boolean = false,
+): Modifier =
+    this.then(
+        this.onKeyEvent { event ->
+            val keyCode = event.key.nativeKeyCode
+            if (actions.containsKey(keyCode)) {
+                if (event.type == KeyEventType.KeyDown) {
+                    actions[keyCode]?.let { it() }
+                }
+                return@onKeyEvent true
+            }
+            return@onKeyEvent returnDefault
+        },
+    )

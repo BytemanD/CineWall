@@ -22,7 +22,7 @@ internal object TitleMatcher {
         candidateYear: Int?,
         wantedTitle: String,
         wantedYear: Int?,
-        extra: Double = 0.0
+        extra: Double = 0.0,
     ): Double {
         val wanted = normalize(wantedTitle)
         if (wanted.isEmpty()) return 0.0
@@ -30,19 +30,21 @@ internal object TitleMatcher {
         for (raw in candidateTitles) {
             val name = normalize(raw)
             if (name.isEmpty()) continue
-            var current = when {
-                name == wanted -> 1.0
-                name.contains(wanted) || wanted.contains(name) -> 0.72
-                else -> tokenScore(wanted, name)
-            }
+            var current =
+                when {
+                    name == wanted -> 1.0
+                    name.contains(wanted) || wanted.contains(name) -> 0.72
+                    else -> tokenScore(wanted, name)
+                }
             if (candidateYear != null && wantedYear != null && wantedYear > 0) {
                 val diff = kotlin.math.abs(wantedYear - candidateYear)
-                current += when {
-                    diff == 0 -> 0.15
-                    diff == 1 -> 0.06
-                    diff > 3 -> -0.2
-                    else -> 0.0
-                }
+                current +=
+                    when {
+                        diff == 0 -> 0.15
+                        diff == 1 -> 0.06
+                        diff > 3 -> -0.2
+                        else -> 0.0
+                    }
             }
             if (current > best) best = current
         }
@@ -50,27 +52,30 @@ internal object TitleMatcher {
     }
 
     /** 豆瓣专用兜底：拉丁片名常对应中文标题，相似度天然为 0，此时相信豆瓣相关度排序。 */
-    fun hasCjk(value: String): Boolean =
-        Regex("[\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af]").containsMatchIn(value)
+    fun hasCjk(value: String): Boolean = Regex("[\\u4e00-\\u9fff\\u3040-\\u30ff\\uac00-\\ud7af]").containsMatchIn(value)
 
     /**
      * 把文件名式标题清洗成可搜索的片名：
      * `Bloody.Smart.S01E05.Episode.5` → `Bloody Smart`
      */
     fun cleanSearchTitle(value: String): String {
-        var result = value.trim()
-            .replace(Regex("[._]+"), " ")
-            .replace(Regex("\\[[^\\]]*\\]"), " ")
-            .replace(Regex("\\([^)]*\\)"), " ")
-            .replace(Regex("(?i)\\bS\\d{1,2}\\s*E\\d{1,3}\\b.*$"), "")
-            .replace(Regex("(?i)\\bSeason\\s*\\d+.*$"), "")
-            .replace(Regex("(?i)\\bEpisode\\s*\\d+.*$"), "")
-            .replace(Regex("(?i)\\b\\d{3,4}[pi]\\b.*$"), "")
+        var result =
+            value.trim()
+                .replace(Regex("[._]+"), " ")
+                .replace(Regex("\\[[^\\]]*\\]"), " ")
+                .replace(Regex("\\([^)]*\\)"), " ")
+                .replace(Regex("(?i)\\bS\\d{1,2}\\s*E\\d{1,3}\\b.*$"), "")
+                .replace(Regex("(?i)\\bSeason\\s*\\d+.*$"), "")
+                .replace(Regex("(?i)\\bEpisode\\s*\\d+.*$"), "")
+                .replace(Regex("(?i)\\b\\d{3,4}[pi]\\b.*$"), "")
         result = result.replace(Regex("\\s+"), " ").trim(' ', '-')
         return result
     }
 
-    private fun tokenScore(a: String, b: String): Double {
+    private fun tokenScore(
+        a: String,
+        b: String,
+    ): Double {
         val aTokens = tokens(a)
         val bTokens = tokens(b)
         if (aTokens.isEmpty() || bTokens.isEmpty()) return 0.0
@@ -78,6 +83,5 @@ internal object TitleMatcher {
         return if (union == 0) 0.0 else aTokens.intersect(bTokens).size.toDouble() / union * 0.75
     }
 
-    private fun tokens(value: String): Set<String> =
-        value.split(Regex("[^0-9a-z\\u4e00-\\u9fff]+")).filter { it.isNotEmpty() }.toSet()
+    private fun tokens(value: String): Set<String> = value.split(Regex("[^0-9a-z\\u4e00-\\u9fff]+")).filter { it.isNotEmpty() }.toSet()
 }

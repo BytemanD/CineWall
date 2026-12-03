@@ -33,9 +33,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.cinewall.app.scanner.LocalFolderBrowser
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * 应用内自绘的目录选择器：先选磁盘，再逐层进入子文件夹。
@@ -47,7 +47,7 @@ fun FolderPickerDialog(
     allFilesGranted: Boolean,
     onDismiss: () -> Unit,
     onRequestAccess: () -> Unit,
-    onPick: (folderPath: String) -> Unit
+    onPick: (folderPath: String) -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var currentPath by remember { mutableStateOf<String?>(null) }
@@ -100,11 +100,12 @@ fun FolderPickerDialog(
                 entries = loaded
             }.onFailure { throwable ->
                 entries = emptyList()
-                error = when (throwable) {
-                    is SecurityException, is IllegalAccessException ->
-                        "无法读取该目录，可能没有存储访问权限"
-                    else -> "无法读取该目录：${throwable.message ?: "未知错误"}"
-                }
+                error =
+                    when (throwable) {
+                        is SecurityException, is IllegalAccessException ->
+                            "无法读取该目录，可能没有存储访问权限"
+                        else -> "无法读取该目录：${throwable.message ?: "未知错误"}"
+                    }
             }
         }
         loading = false
@@ -112,16 +113,16 @@ fun FolderPickerDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.68f).height(620.dp),
-            shape = RoundedCornerShape(22.dp)
+            shape = RoundedCornerShape(22.dp),
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 Text(
                     "选择媒体目录",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -131,7 +132,7 @@ fun FolderPickerDialog(
                         else -> "进入包含视频的目录后，点击“使用此文件夹”。"
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 if (!allFilesGranted) {
@@ -139,18 +140,18 @@ fun FolderPickerDialog(
                     Surface(shape = RoundedCornerShape(12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 "未开启“所有文件访问”，外接磁盘可能无法浏览。",
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                             Spacer(Modifier.width(12.dp))
                             SecondaryTvButton(
                                 label = "去授权",
                                 onClick = { requestAccess() },
-                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                             )
                         }
                     }
@@ -159,19 +160,19 @@ fun FolderPickerDialog(
                 Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (currentPath != null) {
                         Surface(
                             onClick = { goBack() },
                             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-                            modifier = Modifier.tvTouchClick { goBack() }
+                            modifier = Modifier.tvTouchClick { goBack() },
                         ) {
                             Text(
                                 "← 上一级",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
                         }
                         Spacer(Modifier.width(12.dp))
@@ -182,44 +183,46 @@ fun FolderPickerDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
 
                 Surface(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier =
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         when {
-                            loading -> Text(
-                                "正在读取目录…",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            loading ->
+                                Text(
+                                    "正在读取目录…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
 
                             error != null -> {
                                 Text(
                                     error!!,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                                 Spacer(Modifier.height(10.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     SecondaryTvButton(
                                         label = "重新加载",
                                         onClick = { refreshKey++ },
-                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                                     )
                                     SecondaryTvButton(
                                         label = "授予所有文件访问权限",
                                         onClick = { requestAccess() },
-                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
+                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                                     )
                                 }
                             }
@@ -229,34 +232,38 @@ fun FolderPickerDialog(
                                     Text(
                                         "没有检测到可用的存储设备",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 } else {
                                     volumes.forEach { volume ->
-                                        val open = { currentPath = volume.path; rootPath = volume.path }
+                                        val open = {
+                                            currentPath = volume.path
+                                            rootPath = volume.path
+                                        }
                                         Surface(
                                             onClick = open,
                                             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-                                            modifier = Modifier.fillMaxWidth().tvTouchClick(open)
+                                            modifier = Modifier.fillMaxWidth().tvTouchClick(open),
                                         ) {
                                             Row(
-                                                modifier = Modifier.fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically
+                                                modifier =
+                                                    Modifier.fillMaxWidth()
+                                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         volume.label,
                                                         style = MaterialTheme.typography.titleMedium,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        overflow = TextOverflow.Ellipsis,
                                                     )
                                                     Text(
                                                         "${volume.path}${if (volume.removable) " · U盘" else " · 本地磁盘"}",
                                                         style = MaterialTheme.typography.labelMedium,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
                                                 Spacer(Modifier.width(12.dp))
@@ -268,7 +275,7 @@ fun FolderPickerDialog(
                                                     },
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 1
+                                                    maxLines = 1,
                                                 )
                                             }
                                         }
@@ -281,7 +288,7 @@ fun FolderPickerDialog(
                                     Text(
                                         "该目录没有子文件夹，可直接选择当前目录。",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 } else {
                                     entries.forEach { entry ->
@@ -289,15 +296,16 @@ fun FolderPickerDialog(
                                         Surface(
                                             onClick = enter,
                                             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-                                            modifier = Modifier.fillMaxWidth().tvTouchClick(enter)
+                                            modifier = Modifier.fillMaxWidth().tvTouchClick(enter),
                                         ) {
                                             Text(
                                                 entry.name,
                                                 style = MaterialTheme.typography.titleMedium,
-                                                modifier = Modifier.fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                modifier =
+                                                    Modifier.fillMaxWidth()
+                                                        .padding(horizontal = 14.dp, vertical = 12.dp),
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
@@ -315,13 +323,13 @@ fun FolderPickerDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(16.dp))
                     SecondaryTvButton(
                         label = "取消",
                         onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.width(10.dp))
                     PrimaryTvButton(
@@ -330,7 +338,7 @@ fun FolderPickerDialog(
                             currentPath?.let { path -> onPick(Uri.fromFile(File(path)).toString()) }
                         },
                         enabled = currentPath != null,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
                     )
                 }
             }

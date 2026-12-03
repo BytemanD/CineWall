@@ -44,28 +44,31 @@ fun TvPosterCard(
     modifier: Modifier = Modifier,
     width: Dp = 176.dp,
     showMeta: Boolean = true,
-    watchFraction: Float = 0f
+    watchFraction: Float = 0f,
 ) {
     val posterHeight = width * 1.42f
 
     Column(modifier = modifier.width(width), horizontalAlignment = Alignment.Start) {
         Card(
             onClick = onClick,
-
             modifier = Modifier.width(width).height(posterHeight).tvTouchClick(onClick),
 //            shape = CardDefaults.shape(shape = RoundedCornerShape(14.dp)),
-            border = CardDefaults.border(
-                border = Border(
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.border)
-                )
-            ),
-            scale = CardDefaults.scale(focusedScale = 1.02f),
-            glow = CardDefaults.glow(
-                focusedGlow = Glow(
-                    elevationColor = MaterialTheme.colorScheme.primary,
-                    elevation = 24.dp
+            border =
+                CardDefaults.border(
+                    border =
+                        Border(
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.border),
+                        ),
                 ),
-            )
+            scale = CardDefaults.scale(focusedScale = 1.02f),
+            glow =
+                CardDefaults.glow(
+                    focusedGlow =
+                        Glow(
+                            elevationColor = MaterialTheme.colorScheme.primary,
+                            elevation = 24.dp,
+                        ),
+                ),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
@@ -74,19 +77,19 @@ fun TvPosterCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     placeholder = ColorPainter(PosterPlaceholder),
-                    error = ColorPainter(PosterPlaceholder)
+                    error = ColorPainter(PosterPlaceholder),
                 )
 
                 if (item.voteAverage > 0) {
                     Badge(
                         text = "★ ${"%.1f".format(item.voteAverage)}",
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                     )
                 }
                 if (item.mediaType == MediaType.TV_SHOW) {
                     Badge(
                         text = if (item.seasonNumber > 0) "S${item.seasonNumber}" else "剧集",
-                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
                     )
                 }
                 if (watchFraction > 0.02f) {
@@ -94,7 +97,7 @@ fun TvPosterCard(
                         progress = { watchFraction.coerceIn(0f, 1f) },
                         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = Color(0x99000000)
+                        trackColor = Color(0x99000000),
                     )
                 }
             }
@@ -107,35 +110,40 @@ fun TvPosterCard(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
         if (showMeta) {
             Text(
-                text = item.displaySubtitle.ifBlank {
-                    if (item.mediaType == MediaType.TV_SHOW) "剧集" else "电影"
-                },
+                text =
+                    item.displaySubtitle.ifBlank {
+                        if (item.mediaType == MediaType.TV_SHOW) "剧集" else "电影"
+                    },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-private fun Badge(text: String, modifier: Modifier = Modifier) {
+private fun Badge(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xB3000000))
-            .padding(horizontal = 9.dp, vertical = 5.dp)
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xB3000000))
+                .padding(horizontal = 9.dp, vertical = 5.dp),
     ) {
         Text(
             text = text,
             color = if (text.startsWith("★")) RatingGold else Color.White,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
