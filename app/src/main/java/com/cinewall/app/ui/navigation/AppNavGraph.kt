@@ -13,9 +13,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,6 +27,7 @@ import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.ui.player.PlayerScreen
+import com.cinewall.app.ui.screen.WelcomeScreen
 import com.cinewall.app.ui.screen.DetailScreen
 import com.cinewall.app.ui.screen.HomeScreen
 import com.cinewall.app.ui.screen.LibraryScreen
@@ -40,17 +43,13 @@ fun CineWallNavHost(
 ) {
     val navController = rememberNavController()
     val hostState = remember { SnackbarHostState() }
+
     // 主页面
     Scaffold(
         modifier = Modifier.fillMaxWidth(),
         topBar = { TvTopNavigationBar(navController = navController) },
     ) { innerPadding ->
-        Box(
-            modifier =
-                Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize(),
-        ) {
+        Box(Modifier.padding(innerPadding).fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.HOME,

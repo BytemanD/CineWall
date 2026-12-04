@@ -59,6 +59,7 @@ import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.FolderPickerDialog
 import com.cinewall.app.ui.components.PrimaryTvButton
 import com.cinewall.app.ui.components.SecondaryTvButton
+import com.cinewall.app.ui.components.SettingButtonRow
 import com.cinewall.app.ui.components.SettingCardListRow
 import com.cinewall.app.ui.components.SettingRadioGroupRow
 import com.cinewall.app.ui.components.SettingSwitchRow
@@ -76,7 +77,7 @@ fun SettingsScreen(
     repository: MediaRepository,
     configRepository: ConfigRepository,
     modifier: Modifier = Modifier,
-    viewModel: ConfigViewModel = ConfigViewModel(configRepository),
+    viewModel: ConfigViewModel = ConfigViewModel(configRepository, repository),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -155,7 +156,7 @@ fun SettingsScreen(
             SettingsCard(title = "主题", subtitle = "明暗 & 配色，立即生效") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingRadioGroupRow(
-                        label = "模式",
+                        title = "模式",
                         subtitle = "明亮 / 夜间 / 跟随系统",
                         items = viewModel.themeModes,
                         selected = themeMode,
@@ -199,7 +200,7 @@ fun SettingsScreen(
                                     Modifier
                                         .size(16.dp)
                                         .clip(CircleShape)
-                                        .background(Color(option.primary)),
+                                        .background(option.primary),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (selected) {
@@ -214,7 +215,7 @@ fun SettingsScreen(
                         }
                     }
                     SettingRadioGroupRow(
-                        label = "字体大小",
+                        title = "字体大小",
                         subtitle = "设置应用字体大小",
                         items = viewModel.textSizes.keys.map { it to it },
                         selected = viewModel.textSize.collectAsState().value,
@@ -230,7 +231,7 @@ fun SettingsScreen(
             SettingsCard(title = "应用", subtitle = "应用配置") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingRadioGroupRow(
-                        label = "轮播间隔",
+                        title = "轮播间隔",
                         subtitle = "海报墙轮播间隔时间",
                         items = posterScrollDelay,
                         selected = autoScrollDelay,
@@ -281,7 +282,7 @@ fun SettingsScreen(
                         onCheckedChange = { checked -> viewModel.updatePlaybackRememberSpeed(checked) },
                     )
                     SettingRadioGroupRow(
-                        label = "默认播放速度",
+                        title = "默认播放速度",
                         subtitle = "当前 $playbackSpeed x",
                         items = viewModel.speeds,
                         selected = playbackSpeed,
@@ -391,13 +392,13 @@ fun SettingsScreen(
 
             SettingsCard(
                 title = "刮削",
-                subtitle = "元数据来源：TMDb 优先，失败时自动改用豆瓣 · 语言：${TmdbLanguage.fromCode(tmdbLanguage).label}",
+                subtitle = "元数据来源：TMDB 优先，失败时自动改用豆瓣 · 语言：${TmdbLanguage.fromCode(tmdbLanguage).label}",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Alert("TMDb API", type = if (ConfigLoader.CONF.tmdb.apiKey != null) AlertType.SUCCESS else AlertType.ERROR)
                     Alert("豆瓣 API", type = if (ConfigLoader.CONF.douban.apiKey != null) AlertType.SUCCESS else AlertType.ERROR)
                     SettingRadioGroupRow(
-                        label = "TMDb 元数据语言",
+                        title = "TMDb 元数据语言",
                         subtitle = "下一次刮削生效",
                         items = TmdbLanguage.entries.map { it.label to it.code },
                         selected = TmdbLanguage.fromCode(tmdbLanguage).code,
@@ -410,17 +411,21 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Spacer(Modifier.weight(1f))
-                        TvButton(label = "重新刮削全部（覆盖现有元数据）", onClick = {
-                            scope.launch {
-                                status = "正在重新刮削…"
-                                val count = repository.scrapeAll(force = true)
-                                status = "重新刮削完成：$count 部"
-                            }
-                        })
+                        DefaultBtn(
+                            { viewModel.scrapeAll() },
+                            label = "重新刮削全部（覆盖现有元数据）",
+                        )
                     }
                 }
             }
-
+            SettingsCard(title = "帮助") {
+                SettingButtonRow("欢迎页") {
+                    DefaultBtn(
+                        { viewModel.resetCompleteOnboarding() },
+                        label = "进入",
+                    )
+                }
+            }
             if (status.isNotBlank()) {
                 Text(
                     text = status,
@@ -472,11 +477,11 @@ fun SettingsScreen(
 @Composable
 private fun SettingsCard(
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     modifier: Modifier = Modifier,
     content: (@Composable () -> Unit)? = null,
 ) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
         Column(
             modifier = Modifier.padding(8.dp),
         ) {
@@ -484,16 +489,16 @@ private fun SettingsCard(
                 title,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (subtitle != null)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
             if (content != null) {
-                Spacer(Modifier.height(18.dp))
                 Column(
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     content()
@@ -531,7 +536,7 @@ private fun ConfigStatusRow(
 @Composable
 private fun ConfigStatus(available: Boolean) {
     val semantic = LocalThemePalette.current
-    val color = if (available) Color(semantic.success) else Color(semantic.danger)
+    val color = if (available) semantic.success else semantic.danger
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -547,39 +552,5 @@ private fun ConfigStatus(available: Boolean) {
             style = MaterialTheme.typography.labelLarge,
             color = color,
         )
-    }
-}
-
-@Composable
-private fun PermissionChip(
-    label: String,
-    granted: Boolean,
-) {
-    val semantic = LocalThemePalette.current
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.padding(vertical = 2.dp),
-    ) {
-        Text(
-            text = if (granted) "✓ $label" else "✗ $label",
-            style = MaterialTheme.typography.labelLarge,
-            color = if (granted) Color(semantic.success) else Color(semantic.danger),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-    }
-}
-
-@Composable
-private fun TvButton(
-    label: String,
-    onClick: () -> Unit,
-    primary: Boolean = false,
-    modifier: Modifier = Modifier,
-    icon: (@Composable () -> Unit)? = null,
-) {
-    if (primary) {
-        PrimaryTvButton(label = label, onClick = onClick, modifier = modifier, icon = icon)
-    } else {
-        SecondaryTvButton(label = label, onClick = onClick, modifier = modifier)
     }
 }

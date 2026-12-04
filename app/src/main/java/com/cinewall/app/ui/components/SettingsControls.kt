@@ -1,6 +1,7 @@
 package com.cinewall.app.ui.components
 
 import android.util.Log
+import android.widget.Button
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
+import com.cinewall.app.ui.components.DefaultBtn
 
 /** 简单布尔配置统一用「文字说明 + 开关」，不再用开/关按钮模拟。 */
 @Composable
@@ -87,7 +89,7 @@ fun SettingSwitchRow(
 /** 单选配置统一用「文字说明 + radio 列表」，与 [SettingSwitchRow] 保持一致的卡片外观。 */
 @Composable
 fun <T> SettingRadioGroupRow(
-    label: String,
+    title: String,
     items: List<Pair<String, T>>,
     selected: T,
     onSelect: (T) -> Unit,
@@ -104,7 +106,7 @@ fun <T> SettingRadioGroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            TitleText(label)
+            TitleText(title)
             if (subtitle != null) {
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -168,5 +170,38 @@ fun <T> SettingCardListRow(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+fun SettingButtonRow(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    button: @Composable () -> Unit,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            TitleText(title)
+            if (subtitle != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        button()
     }
 }

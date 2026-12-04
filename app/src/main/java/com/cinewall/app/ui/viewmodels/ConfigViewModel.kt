@@ -1,17 +1,22 @@
 package com.cinewall.app.ui.viewmodels
 
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.repository.ConfigRepository
+import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ConfigViewModel(val rep: ConfigRepository) : ViewModel() {
+class ConfigViewModel(
+    val rep: ConfigRepository,
+    val mediaRepository: MediaRepository) : ViewModel() {
     val themeModes =
         listOf(
             "跟随系统" to ThemeMode.SYSTEM.value,
@@ -213,12 +218,21 @@ class ConfigViewModel(val rep: ConfigRepository) : ViewModel() {
         viewModelScope.launch { rep.textSize.set(alias) }
     }
 
-    fun updateTextSize(size: Float) {
-        val size = textSizes.entries.firstOrNull { it.value == size }?.key
-        if (size == null) {
-            GlobalSnackBar.show("invalid text size: $size")
-            return
+    fun scrapeAll() {
+        viewModelScope.launch {
+            GlobalSnackBar.show("开始重新刮削")
+            val count = mediaRepository.scrapeAll(force = true)
+            GlobalSnackBar.show("重新刮削完成：$count 部")
+
         }
-        updateTextSize(size)
+    }
+
+    val completeOnboarding = rep.completeOnboarding.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, false
+    )
+    fun resetCompleteOnboarding() {
+        viewModelScope.launch {
+            rep.completeOnboarding.set(false)
+        }
     }
 }

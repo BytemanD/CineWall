@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
@@ -36,7 +37,7 @@ fun Content(
     Text(
         content,
         modifier = modifier,
-        color = color ?: Color.Unspecified,
+        color = color ?: LocalContentColor.current,
         fontWeight = fontWeight,
         overflow = overflow ?: TextOverflow.Clip,
         style = style,
@@ -80,7 +81,7 @@ fun HeadlineText(
                 TextSize.Small -> MaterialTheme.typography.headlineSmall
             },
         maxLines = maxLines,
-        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
     )
 }
 
@@ -106,7 +107,7 @@ fun BodyText(
             },
         overflow = overflow,
         maxLines = maxLines,
-        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
     )
 }
 

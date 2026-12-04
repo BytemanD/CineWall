@@ -48,6 +48,7 @@ import coil.compose.AsyncImage
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
 import com.cinewall.app.ui.theme.RatingGold
+import com.cinewall.app.ui.theme.color
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -175,25 +176,11 @@ private fun HeroPage(
                         right = FocusRequester.Cancel
                     }
                 }.tvTouchClick { onPlay(item) },
-        // //        shape = RoundedCornerShape(16.dp)
-        glow =
-            CardDefaults.glow(
-                focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp),
-//            // 获焦时显示白色光晕，扩散范围 16.dp
-//            focusedGlow = Glow(
-//                elevationColor = Color.Gray,
-//                elevation = 4.dp
-//            ),
-//            // 按下时光晕稍微收敛
-//            pressedGlow = Glow(
-//                elevationColor = Color.White.copy(alpha = 0.5f),
-//                elevation = 2.dp
-//            )
-                // 默认状态下不传或传 Glow.None 即可，表示无光晕
-            ),
+        glow = CardDefaults.glow(
+            focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp)
+        ),
     ) {
         val interactionSource = remember { MutableInteractionSource() }
-        val isFocused by interactionSource.collectIsFocusedAsState()
         Box {
             AsyncImage(
                 model = imageUrl,
@@ -210,11 +197,8 @@ private fun HeroPage(
                                 listOf(
                                     Color.DarkGray,
                                     surfaceColor.copy(alpha = 0.3f),
-//                            surfaceColor.copy(alpha = 0.1f),
                                     Color.Transparent,
                                 ),
-//                        start = Offset.Zero,
-//                        end = Offset.Infinite,
                                 start = Offset(0f, Float.POSITIVE_INFINITY),
                                 end = Offset(Float.POSITIVE_INFINITY, 0f),
                             ),
@@ -264,6 +248,7 @@ private fun HeroPage(
                     IconBtn(
                         Icons.Filled.PlayArrow,
                         { onPlay(item) },
+                        color = Color.White,
                         bgColor = MaterialTheme.colorScheme.primary,
                     )
                     DefaultBtn({ onDetails(item) }, icon = Icons.Filled.Info, label = " 详情")

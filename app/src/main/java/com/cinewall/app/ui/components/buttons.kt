@@ -38,6 +38,7 @@ fun IconBtn(
     icon: ImageVector,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    color: Color? = null,
     bgColor: Color? = null,
     size: BtnSize = BtnSize.Medium,
     padding: Dp = 4.dp,
@@ -58,19 +59,13 @@ fun IconBtn(
         modifier = modifier.padding(padding).size(btnSize).tvTouchClick(onClick),
         colors =
             if (bgColor == null) {
-                IconButtonDefaults.colors(
-                    focusedContentColor = Color.Red,
-                )
+                IconButtonDefaults.colors()
             } else {
                 IconButtonDefaults.colors(
-                    containerColor = bgColor,
-//            focusedContentColor = MaterialTheme.colorScheme.surface
-                )
+                    contentColor = color ?: MaterialTheme.colorScheme.onSurface,
+                    containerColor = bgColor,)
             },
-        glow =
-            ButtonDefaults.glow(
-                focusedGlow = Glow(Color.Gray, 16.dp),
-            ),
+        glow = ButtonDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
     ) {
         Icon(
             imageVector = icon,
@@ -87,6 +82,7 @@ fun DefaultBtn(
     modifier: Modifier = Modifier,
     label: String? = null,
     icon: ImageVector? = null,
+    appendIcon: ImageVector? = null,
     enabled: Boolean = true,
     bgColor: Color? = null,
 ) {
@@ -100,10 +96,7 @@ fun DefaultBtn(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = modifier.tvTouchClick(onClick)
-//            .indication(interactionSource = interactionSource, ripple(bounded = true, color = Color.White),
-//        )
-    ,
+        modifier = modifier.tvTouchClick(onClick),
         glow = ButtonDefaults.glow(
             focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp),
         ),
@@ -116,6 +109,11 @@ fun DefaultBtn(
         }
         if (label != null) {
             TitleText(label)
+        }
+        if (appendIcon!= null) {
+            Spacer(Modifier.width(4.dp))
+            Icon(imageVector = appendIcon, contentDescription = appendIcon.name,
+                tint = LocalContentColor.current)
         }
     }
 }

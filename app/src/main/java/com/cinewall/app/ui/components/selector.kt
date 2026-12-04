@@ -22,6 +22,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Glow
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -60,17 +61,16 @@ fun SelectableRow(
                 colors =
                     FilterChipDefaults.colors(
                         containerColor = Color.Transparent,
-                        focusedContainerColor = color.copy(alpha = 0.3f),
-                        selectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        selectedContentColor = Color.White,
                         selectedContainerColor = color,
-                        focusedSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        focusedSelectedContentColor = Color.White,
                         focusedSelectedContainerColor = color,
                     ),
                 glow =
                     FilterChipDefaults.glow(
                         focusedGlow =
                             Glow(
-                                elevationColor = Color.Gray,
+                                elevationColor = MaterialTheme.colorScheme.secondary,
                                 elevation = 16.dp,
                             ),
                     ),
@@ -101,7 +101,7 @@ fun SelectableRow(
                             onClick(selectedIndex)
                         },
             ) {
-                BodyText(string, color = Color.Unspecified)
+                BodyText(string)
             }
         }
     }

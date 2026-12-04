@@ -16,17 +16,23 @@ enum class ThemePalette(
     val id: String,
     val label: String,
     val hint: String,
-    val primary: Long,
-    val secondary: Long,
-    val success: Long,
-    val danger: Long,
+    val primary: Color,
+    val secondary: Color,
+    val success: Color,
+    val danger: Color,
 ) {
-    CLASSIC("classic", "经典", "黑金原色", 0xFFD4AF37, 0xFF8B6F47, 0xFF4CAF50, 0xFFE07373),
-    BYZANTIUM("byzantium", "拜占庭", "紫金帝王色", 0xFF4F3A70, 0xFFA87F35, 0xFF7BD3A5, 0xFFE07373),
-    BEAN_SAND("beanSand", "豆沙墨", "豆沙粉 & 墨青灰", 0xFFC88697, 0xFF31424D, 0xFF2E7D5B, 0xFFC24E4E),
-    PINE_AMBER("pineAmber", "松针琥珀", "松针绿 & 琥珀金", 0xFF365B4C, 0xFFD9A441, 0xFF2E7D5B, 0xFFC24E4E),
-    POMEGRANATE("pomegranate", "石榴奶杏", "石榴红 & 奶杏白", 0xFFB5485D, 0xFFC9B2A0, 0xFF2E7D5B, 0xFFC24E4E),
-    WISTERIA("wisteria", "藤紫", "紫藤花 & 橘", 0xFF382372, 0xFFFF7200, 0xFF4CAF50, 0xFFE07373),
+    CLASSIC("classic", "经典", "黑金原色",
+        Color(0xFFD4AF37), Color(0xFF8B6F47), Color(0xFF4CAF50), Color(0xFFE07373)),
+    BYZANTIUM("byzantium", "拜占庭", "紫金帝王色",
+        Color(0xFF4F3A70), Color(0xFFA87F35), Color(0xFF7BD3A5), Color(0xFFE07373)),
+    BEAN_SAND("beanSand", "豆沙墨", "豆沙粉 & 墨青灰",
+        Color(0xFFC88697), Color(0xFF31424D), Color(0xFF2E7D5B), Color(0xFFC24E4E)),
+    PINE_AMBER("pineAmber", "松针琥珀", "松针绿 & 琥珀金",
+        Color(0xFF365B4C), Color(0xFFD9A441), Color(0xFF2E7D5B), Color(0xFFC24E4E)),
+    POMEGRANATE("pomegranate", "石榴奶杏", "石榴红 & 奶杏白",
+        Color(0xFFB5485D), Color(0xFFC9B2A0), Color(0xFF2E7D5B), Color(0xFFC24E4E)),
+    WISTERIA("wisteria", "藤紫", "紫藤花 & 橘",
+        Color(0xFF382372), Color(0xFFFF7200), Color(0xFF4CAF50), Color(0xFFE07373)),
     ;
 
     companion object {
@@ -34,6 +40,7 @@ enum class ThemePalette(
     }
 }
 
+val color = Color(0xFFD9A441)
 /** 经典深色：电视场景常用的深背景 + 高对比焦点色 */
 val DarkTvColorScheme: ColorScheme =
     darkColorScheme(
@@ -107,8 +114,8 @@ fun rememberThemeColorScheme(
         return legacyThemeColorScheme(palette, dark)
     }
 
-    val seedColor = Color(palette.primary)
-    val secondaryColor = Color(palette.secondary)
+    val seedColor = palette.primary
+    val secondaryColor = palette.secondary
     val base = if (dark) DarkTvColorScheme else LightTvColorScheme
     // material-kolor 返回的是 Compose Material3 ColorScheme，这里映射到 Compose for TV 的 ColorScheme
     val dynamic =
@@ -119,12 +126,13 @@ fun rememberThemeColorScheme(
         )
 
     return base.copy(
-        primary = dynamic.primary,
+        primary = seedColor,
+        secondary = palette.secondary,
+
         onPrimary = dynamic.onPrimary,
         primaryContainer = dynamic.primaryContainer,
         onPrimaryContainer = dynamic.onPrimaryContainer,
         inversePrimary = dynamic.inversePrimary,
-        secondary = secondaryColor,
         onSecondary = onColor(secondaryColor),
         secondaryContainer = dynamic.secondaryContainer,
         onSecondaryContainer = dynamic.onSecondaryContainer,
@@ -157,9 +165,9 @@ private fun legacyThemeColorScheme(
         return if (dark) DarkTvColorScheme else LightTvColorScheme
     }
     val base = if (dark) DarkTvColorScheme else LightTvColorScheme
-    val primary = Color(palette.primary)
-    val secondary = Color(palette.secondary)
-    val danger = Color(palette.danger)
+    val primary = palette.primary
+    val secondary = palette.secondary
+    val danger = palette.danger
     return base.copy(
         primary = primary,
         onPrimary = onColor(primary),

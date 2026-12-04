@@ -28,6 +28,7 @@ import com.cinewall.app.repository.LocalMediaRepository
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.ui.navigation.CineWallNavHost
 import com.cinewall.app.ui.navigation.LoadingPage
+import com.cinewall.app.ui.screen.WelcomeScreen
 import com.cinewall.app.ui.theme.LocalThemePalette
 import com.cinewall.app.ui.theme.ThemeMode
 import com.cinewall.app.ui.theme.ThemePalette
@@ -52,7 +53,9 @@ class MainActivity : ComponentActivity() {
             val themePalette by configRepository.themePalette.get().collectAsStateWithLifecycle(null)
             val textSizeAlias by configRepository.textSize.get().collectAsStateWithLifecycle(null)
             val textSize = ConfigLoader.CONF.ui.textSizes[textSizeAlias] ?: 1.0f
-            if (themeMode != null && themePalette != null) {
+            val completeOnboarding by configRepository.completeOnboarding.get().collectAsStateWithLifecycle(null)
+
+            if (themeMode != null && themePalette != null && completeOnboarding != null) {
                 val mode = ThemeMode.entries.getOrElse(themeMode!!) { ThemeMode.DARK }
                 val darkMode =
                     when (mode) {
@@ -69,7 +72,9 @@ class MainActivity : ComponentActivity() {
                         colorScheme = rememberThemeColorScheme(palette, darkMode),
                         typography = getSizedTypography(textSize),
                     ) {
-                        SideEffect { isThemeReady = true }
+                        SideEffect {
+                            isThemeReady = true
+                        }
                         Application(
                             LocalMediaRepository(applicationContext.applicationContext),
                             ConfigRepository(applicationContext.applicationContext),
@@ -104,16 +109,23 @@ private fun RequestMediaPermissionsIfNeeded() {
 fun Application(
     repository: MediaRepository,
     configRepository: ConfigRepository,
-    configViewModel: ConfigViewModel = ConfigViewModel(configRepository),
+    configViewModel: ConfigViewModel = ConfigViewModel(configRepository, repository),
 ) {
     val allMedia by repository.getAllMedia().collectAsState(null)
+    val completeOnboarding by configRepository.completeOnboarding.get().collectAsStateWithLifecycle(false)
+
+    if (!completeOnboarding) {
+        WelcomeScreen(configRepository)
+        return
+    }
+
     if (allMedia == null) {
         LoadingPage()
-    } else {
-        CineWallNavHost(
-            mediaRepository = repository,
-            configRepository = configRepository,
-            configViewModel = configViewModel,
-        )
+        return
     }
+    CineWallNavHost(
+        mediaRepository = repository,
+        configRepository = configRepository,
+        configViewModel = configViewModel,
+    )
 }

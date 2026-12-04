@@ -9,7 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
+import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.ui.viewmodels.ConfigViewModel
+import kotlin.collections.get
 
 /** 0 = 跟随系统, 1 = 明亮, 2 = 夜间 */
 enum class ThemeMode(val value: Int) {
@@ -38,10 +40,12 @@ fun CineWallTheme(
             ThemeMode.SYSTEM -> isSystemInDarkTheme()
         }
     val palette = ThemePalette.fromId(configViewModel.themePalette.collectAsState().value)
+    val textSizeAlias = configViewModel.textSize.value
+    val textSize = ConfigLoader.CONF.ui.textSizes[textSizeAlias] ?: 1.0f
     CompositionLocalProvider(LocalThemePalette provides palette) {
         MaterialTheme(
             colorScheme = rememberThemeColorScheme(palette, darkMode),
-            typography = CineWallTypography,
+            typography = getSizedTypography(textSize),
             content = content,
         )
     }

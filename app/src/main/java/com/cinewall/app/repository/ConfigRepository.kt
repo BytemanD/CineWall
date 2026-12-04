@@ -65,14 +65,14 @@ class ConfigRepository(context: Context) {
     val playbackLongPressSpeed = context.settingsDataStore.floatPrefsOption("playback_longPressSpeed", 2.0f)
     val playbackSeekStepSeconds = context.settingsDataStore.intPrefsOption("playback_seekStepSeconds", 10)
     val playbackScaleMode = context.settingsDataStore.stringPrefsOption("playback_scaleMode", "FIT")
-    val playbackShowCurrentTime =
-        context.settingsDataStore.boolPrefsOption(
-            "playback_showCurrentTime",
-            ConfigLoader.CONF.player.playbackShowCurrentTime,
-        )
-    val playbackShowProgressInfo =
-        context.settingsDataStore.boolPrefsOption(
-            "playback_showProgressInfo",
-            ConfigLoader.CONF.player.playbackShowProgressInfo,
-        )
+    val playbackShowCurrentTime = context.settingsDataStore.boolPrefsOption(
+        "playback_showCurrentTime", ConfigLoader.CONF.player.playbackShowCurrentTime,
+    )
+    val playbackShowProgressInfo = context.settingsDataStore.boolPrefsOption(
+        "playback_showProgressInfo", ConfigLoader.CONF.player.playbackShowProgressInfo,
+    )
+
+    val completeOnboarding = context.settingsDataStore.boolPrefsOption(
+        "completeOnboarding", false,
+    )
 }

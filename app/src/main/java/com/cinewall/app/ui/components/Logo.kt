@@ -13,13 +13,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.cinewall.app.ui.theme.CineWallTypography
+//import com.cinewall.app.ui.theme.CineWallTypography
 
 /** CineWall 投影光圈标志 */
 @Composable
@@ -70,7 +71,7 @@ fun CineWallLogo(
         Text(
             text = "Kino",
             style =
-                CineWallTypography.titleLarge.copy(
+                TextStyle(
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 3.sp,
                     fontSize = fontSize.sp,

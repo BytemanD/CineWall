@@ -2,14 +2,22 @@ package com.cinewall.app.ui.components
 
 import android.util.Log
 import android.view.KeyEvent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * 为 androidx.tv.material3 组件补充触摸点击支持。
@@ -68,3 +76,22 @@ fun Modifier.bindKeyEvents(
             return@onKeyEvent returnDefault
         },
     )
+
+
+fun Modifier.setBackGround(
+    bgColor: Color = Color.Unspecified,
+    brush: Brush ? = null,
+    borderRadius: Dp = 8.dp,
+    borderWidth: Dp = 0.dp,
+    borderColor: Color? = null,
+    padding: Dp = 4.dp
+): Modifier {
+    val shape = RoundedCornerShape(borderRadius)
+    var modifier = this.then(
+        if (brush != null) this.background(brush = brush, shape = shape)
+        else this.background(color = bgColor, shape = shape)
+    )
+    if (borderWidth > 0.dp)
+        modifier = modifier.border(borderWidth, borderColor ?: Color.Gray, shape)
+    return modifier.padding(padding)
+}

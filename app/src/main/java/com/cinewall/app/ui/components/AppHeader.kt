@@ -76,17 +76,12 @@ fun TvTopNavigationBar(navController: NavController) {
     val currentRoute = currentBackStackEntry?.destination?.route
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
-
-    val isPlayScreen = currentBackStackEntry?.destination?.route == Routes.PLAYER
-    if (isPlayScreen) {
+    
+    if (currentBackStackEntry?.destination?.route == Routes.PLAYER) {
         return
     }
     // 使用 Surface 包裹 TopAppBar，设置背景色
     Surface(modifier = Modifier.fillMaxWidth()) {
-//        CineWallLogo()
-//        Spacer(Modifier.width(24.dp))
-        // 使用 ScrollableTabRow 实现可滚动的顶部标签栏
-//        var selectedIndex = menuItems.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0);
         Row(
             modifier = Modifier.padding(top = 40.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
         ) {
@@ -94,27 +89,15 @@ fun TvTopNavigationBar(navController: NavController) {
             Spacer(Modifier.width(24.dp))
             menuItems.forEach { item ->
                 val isSelected = currentRoute == item.route
-//                val focusRequester = remember { FocusRequester() };
                 if (isSelected) {
                     LocalFocusManager.current.clearFocus(true)
-//                    focusRequester.requestFocus();
                 }
                 if (item.route == Routes.SETTINGS) {
                     Spacer(Modifier.weight(1f))
                 }
                 Button(
                     onClick = { navController.navigate(item.route) },
-                    modifier =
-                        Modifier
-                            .tvTouchClick {
-//                        isFocused = true
-//                            focusRequester.requestFocus();
-
-                                navController.navigate(item.route)
-                            },
-                    //                        .focusRequester(
-//                            focusRequester
-//                        ),
+                    modifier = Modifier.tvTouchClick { navController.navigate(item.route) },
                     colors =
                         ButtonDefaults.colors(
                             containerColor = if (isSelected) primary else MaterialTheme.colorScheme.surfaceVariant,
