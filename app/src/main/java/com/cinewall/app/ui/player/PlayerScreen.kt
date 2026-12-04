@@ -78,13 +78,12 @@ fun PlayerScreen(
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 
-    var currentId by remember(mediaId) { mutableStateOf(mediaId) }
     var settings by remember { mutableStateOf(repository.loadPlaybackSettings()) }
     val all by repository.getAllMedia().collectAsState(initial = emptyList())
 
-    val item = all.firstOrNull { it.id == currentId }
+    val item = all.firstOrNull { it.id == mediaId }
     if (item == null) {
-        return Text("media not found: $currentId, all.size: $all")
+        return Text("media not found: $mediaId, all.size: $all")
     }
     // 同剧名剧集按季/集排序，供上一集/下一集和播完连播使用
     val episodes =
@@ -106,10 +105,8 @@ fun PlayerScreen(
         viewModel(
             factory = PlayerViewModelFactory(configRepository, controller, item, episodes),
         )
-
-    val currentIndex = episodes.indexOfFirst { it.id == currentId }
-    val nextId = episodes.getOrNull(currentIndex + 1)?.id
-    val previousId = if (currentIndex > 0) episodes[currentIndex - 1].id else null
+    // 当前播放的剧集由 ViewModel 持有，切换上一集/下一集/选集都会更新它。
+    val currentMedia by viewModel.currentMedia.collectAsState()
 
     fun updateSettings(transform: (PlaybackSettings) -> PlaybackSettings) {
         val updated = transform(settings)
@@ -119,45 +116,24 @@ fun PlayerScreen(
 
     // 播放器根布局写死纯黑，不跟随主题，避免视频周围出现白边/彩色边
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        val filePath = item.filePath.orEmpty()
+        val filePath = currentMedia.filePath.orEmpty()
         if (filePath.isNotEmpty()) {
             // filePath 变化（换集）时重建播放器；改速度/字幕不会打断播放
             key(filePath) {
-//                VideoPlayer(controller = controller, modifier = Modifier.fillMaxSize())
                 PlaybackContent(
-                    mediaId = currentId,
-                    title = item.displayTitle,
-                    fileName = item.fileName,
+                    fileName = currentMedia.fileName,
                     filePath = filePath,
                     settings = settings,
                     initialPositionMs =
-                        remember(currentId) {
-                            repository.loadPlaybackPosition(currentId)
+                        remember(currentMedia.id) {
+                            val progress = repository.loadPlaybackProgress(currentMedia.id)
+                            if (progress.completed) 0L else progress.positionMs
                         },
-                    previousId = previousId,
-                    nextId = nextId,
                     viewModel = viewModel,
-                    episodes =
-                        remember(episodes, currentId) {
-                            episodes.map { episode ->
-                                val number =
-                                    if (episode.seasonNumber > 0 || episode.episodeNumber > 0) {
-                                        "S%02dE%02d ".format(episode.seasonNumber, episode.episodeNumber)
-                                    } else {
-                                        ""
-                                    }
-                                EpisodeOption(
-                                    id = episode.id,
-                                    label = number + episode.episodeTitle.ifBlank { episode.displayTitle },
-                                    current = episode.id == currentId,
-                                )
-                            }
-                        },
-                    onSwitchEpisode = { currentId = it },
                     onNavigateBack = onNavigateBack,
                     onBrightnessChanged = onBrightnessChanged,
-                    onSavePosition = { positionMs ->
-                        repository.savePlaybackPosition(currentId, positionMs)
+                    onSaveProgress = { positionMs, durationMs ->
+                        repository.savePlaybackProgress(currentMedia.id, positionMs, durationMs)
                     },
                     onUpdateSettings = { transform -> updateSettings(transform) },
                 )
@@ -182,6 +158,16 @@ fun PlayerScreen(
             }
         }
     }
+    // 播放器由整个 PlayerScreen 复用；只有离开播放器时才真正释放，
+    // 切换剧集只替换 mediaItem，不销毁 ExoPlayer。
+    DisposableEffect(Unit) {
+        onDispose {
+            controller.pause()
+            Handler(Looper.getMainLooper()).postDelayed({
+                controller.release()
+            }, 300L)
+        }
+    }
     // 3. 在页面进入时自动请求焦点
     LaunchedEffect(Unit) {
         // 核心防坑：延迟一帧再请求焦点，防止组件尚未完成组合导致崩溃或焦点丢失
@@ -195,20 +181,14 @@ fun PlayerScreen(
 
 @Composable
 private fun PlaybackContent(
-    mediaId: String,
-    title: String,
     fileName: String,
     filePath: String,
     settings: PlaybackSettings,
     initialPositionMs: Long,
-    previousId: String?,
-    nextId: String?,
-    episodes: List<EpisodeOption>,
     viewModel: PlayerViewModel,
-    onSwitchEpisode: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onBrightnessChanged: (Float) -> Unit,
-    onSavePosition: (Long) -> Unit,
+    onSaveProgress: (positionMs: Long, durationMs: Long) -> Unit,
     onUpdateSettings: ((PlaybackSettings) -> PlaybackSettings) -> Unit,
 ) {
 //    val rootFocus = remember { FocusRequester() }
@@ -221,14 +201,13 @@ private fun PlaybackContent(
     val controller = viewModel.controller
 
     val currentSettings by rememberUpdatedState(settings)
-    val currentNextId by rememberUpdatedState(nextId)
-    val currentSwitch by rememberUpdatedState(onSwitchEpisode)
     val currentUpdate by rememberUpdatedState(onUpdateSettings)
-    val currentSavePosition by rememberUpdatedState(onSavePosition)
+    val currentSaveProgress by rememberUpdatedState(onSaveProgress)
 
     var controlsVisible by remember { mutableStateOf(true) }
     var panelOpen by remember { mutableStateOf(false) }
-    var episodePickerOpen by remember { mutableStateOf(false) }
+    val episodePickerVisible by viewModel.episodePickerVisible.collectAsState()
+    val episodeOptions by viewModel.episodeOptions.collectAsState()
     // 每次面板交互都 +1，用于重启“10 秒无操作自动关闭”计时。
     var panelInteractionTick by remember { mutableStateOf(0) }
     var toast by remember { mutableStateOf("") }
@@ -239,7 +218,6 @@ private fun PlaybackContent(
     var seekTarget by remember { mutableStateOf(0L) }
     var seekDelta by remember { mutableStateOf(0L) }
     var seekHud by remember { mutableStateOf("") }
-    var tracksVersion by remember { mutableStateOf(0) }
     var position by remember { mutableStateOf(0L) }
     var duration by remember { mutableStateOf(0L) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -281,15 +259,10 @@ private fun PlaybackContent(
     }
     DisposableEffect(Unit) {
         onDispose {
-            // 离开播放器 / 切换剧集时，把最后的位置也存下来。
+            // 切换剧集时只保存当前集进度，不在这里 release：
+            // 播放器是复用的，release 会连带杀掉刚 prepare 好的下一集。
             val last = controller.position
-            if (last > 0L) currentSavePosition(last)
-            // ExoPlayer.release() 在主线程可能耗时；等滑出动画结束再释放，
-            // 避免退出时先卡住几秒才看到应用页面。
-            controller.pause()
-            Handler(Looper.getMainLooper()).postDelayed({
-                controller.release()
-            }, 300L)
+            if (last > 0L) currentSaveProgress(last, controller.duration)
         }
     }
 
@@ -297,9 +270,9 @@ private fun PlaybackContent(
         controller.autoNext = currentSettings.autoNext
         controller.rememberSpeed = currentSettings.rememberSpeed
         controller.onEnded = {
-            // 正常播完不保留进度，下次从头开始（或由自动下一集接管）。
-            currentSavePosition(0L)
-            currentNextId?.let { currentSwitch(it) }
+            // 标记当前集已完成，下次从头播放；有下一集则自动续播。
+            currentSaveProgress(controller.duration, controller.duration)
+            viewModel.autoPlayNext()
         }
 
         val builder = ExoMediaItem.Builder().setUri(filePath)
@@ -322,6 +295,8 @@ private fun PlaybackContent(
             viewModel.playerScale.value,
             initialPositionMs,
         )
+        // 先记一次“最近播放”，即使马上退出也能出现在首页。
+        currentSaveProgress(initialPositionMs, controller.duration)
     }
 
     LaunchedEffect(settings.autoNext, settings.rememberSpeed) {
@@ -337,7 +312,7 @@ private fun PlaybackContent(
             isPlaying = controller.isPlaying
             if (position > 0L && kotlin.math.abs(position - lastSavedPosition) >= 5_000L) {
                 lastSavedPosition = position
-                currentSavePosition(position)
+                currentSaveProgress(position, duration)
             }
             delay(250)
         }
@@ -441,15 +416,6 @@ private fun PlaybackContent(
         controlsVisible = true
     }
 
-    val textTracks =
-        remember(panelOpen, tracksVersion) {
-            if (panelOpen) controller.trackOptions(C.TRACK_TYPE_TEXT) else emptyList()
-        }
-    val audioTracks =
-        remember(panelOpen, tracksVersion) {
-            if (panelOpen) controller.trackOptions(C.TRACK_TYPE_AUDIO) else emptyList()
-        }
-
     LaunchedEffect(Unit) {
         Log.i("APP", "controls visible")
         viewModel.rootFocus.value.requestFocus()
@@ -469,6 +435,15 @@ private fun PlaybackContent(
                         "PlaybackContent",
                         "KeyUp: ${event.type} key=$keyCode KeyEvent.KEYCODE_BACK=${KeyEvent.KEYCODE_BACK}",
                     )
+                    // 剧集选择弹层打开时，把方向键交给弹层自己做焦点移动。
+                    if (episodePickerVisible) {
+                        if (keyCode == KeyEvent.KEYCODE_BACK) {
+                            viewModel.closeEpisodePicker()
+                            viewModel.openControl()
+                            return@onKeyEvent true
+                        }
+                        return@onKeyEvent false
+                    }
                     if (keyCode == KeyEvent.KEYCODE_BACK) {
                         if (viewModel.showControl.value) {
                             Log.i("PlaybackContent", "call closeControl")
@@ -532,11 +507,10 @@ private fun PlaybackContent(
             SettingsMenu(
                 settings = currentSettings,
                 onUpdateSettings = onUpdateSettings,
-                textTracks = textTracks,
-                audioTracks = audioTracks,
                 brightness = if (brightness < 0f) 0.5f else brightness,
                 volume = volume,
                 onClose = { panelOpen = false },
+                onInteract = { notePanelInteraction() },
                 onSeekStep = { seconds ->
                     notePanelInteraction()
                     onUpdateSettings { it.copy(seekStepSeconds = seconds) }
@@ -546,18 +520,6 @@ private fun PlaybackContent(
 //                    notePanelInteraction()
 //                    setScale(it)
 //                },
-                onTextTrack = { option ->
-                    notePanelInteraction()
-                    controller.selectTrack(C.TRACK_TYPE_TEXT, option)
-                    tracksVersion++
-                    toast = "字幕：${option.label}"
-                },
-                onAudioTrack = { option ->
-                    notePanelInteraction()
-                    controller.selectTrack(C.TRACK_TYPE_AUDIO, option)
-                    tracksVersion++
-                    toast = "音轨：${option.label}"
-                },
                 onBrightnessDelta = {
                     notePanelInteraction()
                     changeBrightness(it)
@@ -616,17 +578,14 @@ private fun PlaybackContent(
         SeekHud(seekHud, modifier = Modifier.fillMaxSize())
         AdjustmentHud(adjustment, modifier = Modifier.fillMaxSize())
 
-        if (episodePickerOpen) {
+        if (episodePickerVisible) {
             EpisodePickerDialog(
-                episodes = episodes,
+                episodes = episodeOptions,
                 onSelect = { id ->
-                    episodePickerOpen = false
-                    controlsVisible = true
-                    if (episodes.firstOrNull { it.id == id }?.current != true) {
-                        onSwitchEpisode(id)
-                    }
+                    viewModel.openControl()
+                    viewModel.switchToEpisode(id)
                 },
-                onDismiss = { episodePickerOpen = false },
+                onDismiss = { viewModel.closeEpisodePicker() },
                 modifier = Modifier.fillMaxSize(),
             )
         }

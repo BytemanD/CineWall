@@ -27,8 +27,8 @@ import androidx.tv.material3.Text
 @Composable
 fun ChipGroup(
     items: List<String>,
-    defaultSelected: Int = 0,
     onChanged: (Int) -> Unit,
+    defaultSelected: Int = 0,
     label: String? = null,
     labelStyle: TextStyle = MaterialTheme.typography.titleMedium,
 ) {

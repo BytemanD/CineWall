@@ -11,14 +11,14 @@ plugins {
 
 android {
     namespace = "com.cinewall.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.cinewall.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -110,11 +110,11 @@ dependencies {
 //    implementation("com.google.android.exoplayer:exoplayer:$exoVersion")
 //    implementation("com.google.android.exoplayer:extension-okhttp:$exoVersion")
     // ExoPlayer New
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
-    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
-    implementation("androidx.media3:media3-ui:1.11.1")
-    implementation("androidx.media3:media3-ui-compose:1.11.1")
-    implementation("androidx.media3:media3-ui-compose-material3:1.11.1")
+    implementation("androidx.media3:media3-exoplayer:1.12.0-rc01")
+    implementation("androidx.media3:media3-datasource-okhttp:1.12.0-rc01")
+    implementation("androidx.media3:media3-ui:1.12.0-rc01")
+    implementation("androidx.media3:media3-ui-compose:1.12.0-rc01")
+    implementation("androidx.media3:media3-ui-compose-material3:1.12.0-rc01")
 
     implementation("com.materialkolor:material-kolor:2.1.1")
 

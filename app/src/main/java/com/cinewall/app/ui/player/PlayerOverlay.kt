@@ -30,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -50,6 +52,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -67,6 +70,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
+import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Glow
@@ -75,6 +79,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import com.cinewall.app.model.PlaybackSettings
+import com.cinewall.app.ui.components.BodyText
+import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.LabelText
 import com.cinewall.app.ui.components.SelectableRow
@@ -332,35 +338,6 @@ fun AdjustmentHud(
     }
 }
 
-/** 半透明玻璃按钮，用于面板选项。 */
-@Composable
-fun GlassButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    active: Boolean = false,
-) {
-    val primary = MaterialTheme.colorScheme.primary
-    Button(
-        onClick = onClick,
-        modifier = modifier.tvTouchClick(onClick),
-        shape = ButtonDefaults.shape(shape = RoundedCornerShape(20.dp)),
-        colors =
-            ButtonDefaults.colors(
-                containerColor = if (active) primary else Color.Black.copy(alpha = 0.45f),
-                contentColor = if (active) onColor(primary) else Color.White,
-                focusedContainerColor = primary.copy(alpha = 0.88f),
-                focusedContentColor = onColor(primary),
-                pressedContainerColor = primary.copy(alpha = 0.72f),
-                pressedContentColor = onColor(primary),
-            ),
-        glow = ButtonDefaults.glow(focusedGlow = Glow(primary.copy(alpha = 0.45f), 12.dp)),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-    }
-}
-
 /** 进度条下方的透明快捷按钮，平时不抢画面，聚焦时才高亮。 */
 @Composable
 fun TransparentQuickButton(
@@ -423,7 +400,9 @@ fun BottomControls(
         }
     }
     Box(
-        modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)
+        modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .bindKeyEvents(
                 mapOf(
                     KeyEvent.KEYCODE_BACK to { viewModel.closeControl() },
@@ -432,29 +411,33 @@ fun BottomControls(
                 ),
             ),
     ) {
-        Column(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter)) {
+        Column(Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            .align(Alignment.BottomCenter)) {
             ProcessBar(viewModel)
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {}
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Row(
                         Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconBtn(
                             Icons.Filled.SkipPrevious,
-                            { },
+                            { viewModel.playPreviousEpisode() },
                         )
+                        IconBtn(Icons.Filled.FastRewind, { viewModel.seekRewind() })
                         IconBtn(
                             if (viewModel.isPlaying.collectAsState().value) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             { viewModel.togglePause() },
                             modifier = Modifier.focusRequester(viewModel.controlFocus.collectAsState().value),
-//                                .focusable()
                         )
+                        IconBtn(Icons.Filled.FastForward, { viewModel.seekForward() },)
                         IconBtn(
                             Icons.Filled.SkipNext,
-                            { },
+                            { viewModel.playNextEpisode() },
                         )
                     }
                 }
@@ -464,7 +447,7 @@ fun BottomControls(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconBtn(Icons.AutoMirrored.Filled.PlaylistPlay, {})
+                        IconBtn(Icons.AutoMirrored.Filled.PlaylistPlay, { viewModel.openEpisodePicker() })
                         TransparentQuickButton("${viewModel.playerSpeed.collectAsState().value}x") { viewModel.cycleSpeed() }
                         TransparentQuickButton(viewModel.playerScale.collectAsState().value.label) { viewModel.cycleScale() }
                     }
@@ -482,6 +465,16 @@ fun EpisodePickerDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 打开弹层后自动聚焦当前正在播放的那一集；没有 current 时回退到第一集。
+    val episodeFocus = remember { FocusRequester() }
+    val focusIndex = episodes.indexOfFirst { it.current }.takeIf { it >= 0 } ?: 0
+    LaunchedEffect(Unit) {
+        if (episodes.isNotEmpty()) {
+            withFrameNanos {
+                episodeFocus.requestFocus()
+            }
+        }
+    }
     Box(
         modifier =
             modifier
@@ -509,7 +502,7 @@ fun EpisodePickerDialog(
                     color = Color.White,
                     modifier = Modifier.weight(1f),
                 )
-                GlassButton("关闭", onDismiss)
+                DefaultBtn(onDismiss, label="关闭")
             }
             Column(
                 modifier =
@@ -518,12 +511,21 @@ fun EpisodePickerDialog(
                         .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                episodes.forEach { episode ->
-                    GlassButton(
+                episodes.forEachIndexed { index, episode ->
+                    DefaultBtn(
+                        { onSelect(episode.id) },
                         label = episode.label,
-                        onClick = { onSelect(episode.id) },
-                        modifier = Modifier.fillMaxWidth(),
-                        active = episode.current,
+                        bgColor = if(episode.current) MaterialTheme.colorScheme.primary else null,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (index == focusIndex) {
+                                        Modifier.focusRequester(episodeFocus)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                     )
                 }
             }
@@ -580,14 +582,11 @@ fun ProcessBar(viewModel: PlayerViewModel) {
 fun SettingsMenu(
     settings: PlaybackSettings,
     onUpdateSettings: ((PlaybackSettings) -> PlaybackSettings) -> Unit,
-    textTracks: List<TrackOption>,
-    audioTracks: List<TrackOption>,
     brightness: Float,
     volume: Float,
     onClose: () -> Unit,
+    onInteract: () -> Unit,
     onSeekStep: (Int) -> Unit,
-    onTextTrack: (TrackOption) -> Unit,
-    onAudioTrack: (TrackOption) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
     onVolumeDelta: (Float) -> Unit,
     onToggleAutoSubtitle: () -> Unit,
@@ -601,6 +600,8 @@ fun SettingsMenu(
 ) {
     val tabTitles = listOf("播放", "画面声音", "字幕", "音轨")
     var selectedTab by remember { mutableIntStateOf(0) }
+    val textTracks by viewModel.textTracks.collectAsState()
+    val audioTracks by viewModel.audioTracks.collectAsState()
     LaunchedEffect(Unit) {
         withFrameNanos {
             viewModel.menuFocus.value.requestFocus()
@@ -683,11 +684,11 @@ fun SettingsMenu(
 
                         SectionTitle("双击快进 / 快退步长")
                         ChoiceGrid(
-                            listOf(5, 10, 15, 30).map { "${it}s" to { onSeekStep(it) } },
-                            selectedIndex = listOf(5, 10, 15, 30).indexOf(settings.seekStepSeconds),
+                            viewModel.seekSteps.map { "${it}s" to { onSeekStep(it) } },
+                            selectedIndex = viewModel.seekSteps.indexOf(
+                                viewModel.seekStep.collectAsState().value),
                             column = 6,
-                        ) {
-                        }
+                        ) { value -> viewModel.setSeekStep(viewModel.seekSteps[value]) }
                     }
                     1 -> {
                         SectionTitle("画面比例")
@@ -712,19 +713,25 @@ fun SettingsMenu(
                         ) { viewModel.toggleShowProgressInfo() }
                     }
                     2 -> {
-                        SectionTitle("字幕轨")
-                        TrackOptionList(textTracks, onTextTrack)
+                        SectionTitle("字幕")
+                        TrackOptionList(textTracks) { option ->
+                            onInteract()
+                            viewModel.selectTextTrack(option)
+                        }
 
                         SectionTitle("默认字幕")
-                        ChoiceGrid(
-                            listOf("同名字幕：${if (settings.autoSubtitle) "开" else "关"}" to onToggleAutoSubtitle),
-                            selectedIndex = -1,
-                        ) {
-                        }
+                        SwitchRow(
+                            "自动加载同名字幕",
+                            viewModel.autoSubtitle.collectAsState().value,
+                            onCheckedChange = { v -> setOf(viewModel.setAutoSubtitle(v)) }
+                        )
                     }
                     3 -> {
                         SectionTitle("音轨")
-                        TrackOptionList(audioTracks, onAudioTrack)
+                        TrackOptionList(audioTracks) { option ->
+                            onInteract()
+                            viewModel.selectAudioTrack(option)
+                        }
                     }
                 }
             }
@@ -786,7 +793,7 @@ private fun TrackOptionList(
 ) {
     if (options.isEmpty()) {
         Text(
-            "暂无可选轨道",
+            "无可选轨道",
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White.copy(alpha = 0.6f),
         )
@@ -845,14 +852,14 @@ private fun StepperRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        GlassButton("−", { onDelta(-0.05f) })
+        DefaultBtn({ onDelta(-0.05f) }, label = "−", )
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White,
             modifier = Modifier.weight(1f),
         )
-        GlassButton("+", { onDelta(0.05f) })
+        DefaultBtn({ onDelta(0.05f) }, label = "+" )
     }
 }
 
@@ -926,21 +933,23 @@ fun CenterToast(
             ) {
                 Spacer(Modifier.weight(1f))
                 if (viewModel.showProgressInfo.collectAsState().value) {
-                    LabelText(
+                    BodyText(
                         "${formatTime(position)} / ${formatTime(duration)}",
                         color = Color.White.copy(alpha = 0.78f),
+                        size = TextSize.Large
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 if (viewModel.showCurrentTime.collectAsState().value) {
-                    LabelText(currentTimeText, color = Color.White, size = TextSize.Large)
+                    BodyText(currentTimeText, color = Color.White, size = TextSize.Large)
                 }
             }
             Box(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 if (!viewModel.isPlaying.collectAsState().value) {
                     Box(
-                        Modifier.background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                        Modifier
+                            .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -956,7 +965,8 @@ fun CenterToast(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 if (viewModel.toastMessage.collectAsState().value.isNotEmpty()) {
                     Box(
-                        Modifier.background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                        Modifier
+                            .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {

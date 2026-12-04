@@ -42,8 +42,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
@@ -57,8 +59,6 @@ import com.cinewall.app.ui.components.AlertType
 import com.cinewall.app.ui.components.ConfirmDialog
 import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.FolderPickerDialog
-import com.cinewall.app.ui.components.PrimaryTvButton
-import com.cinewall.app.ui.components.SecondaryTvButton
 import com.cinewall.app.ui.components.SettingButtonRow
 import com.cinewall.app.ui.components.SettingCardListRow
 import com.cinewall.app.ui.components.SettingRadioGroupRow
@@ -69,7 +69,6 @@ import com.cinewall.app.ui.theme.ThemePalette
 import com.cinewall.app.ui.viewmodels.ConfigViewModel
 import com.cinewall.app.utils.FriendlyPath
 import com.cinewall.app.utils.StoragePermissions
-import kotlinx.coroutines.launch
 
 @SuppressLint("ViewModelConstructorInComposable")
 @Composable
@@ -177,6 +176,7 @@ fun SettingsScreen(
                                     .weight(1f)
                                     .tvTouchClick(onClick),
                             scale = CardDefaults.scale(focusedScale = 1.02f),
+                            glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp))
                         ) {
                             Row(Modifier.padding(16.dp)) {
                                 Column {
@@ -346,11 +346,16 @@ fun SettingsScreen(
                             label = "文件夹",
                             icon = Icons.Filled.Add,
                         )
-                        PrimaryTvButton(label = "清空", onClick = {
-                            repository.saveScanFolders(emptyList())
-                            folders = emptyList()
-                            status = "已清空文件夹列表"
-                        }, containerColor = MaterialTheme.colorScheme.error)
+                        DefaultBtn(
+                            {
+                                repository.saveScanFolders(emptyList())
+                                folders = emptyList()
+                                status = "已清空文件夹列表"
+                            },
+                            label = "清空",
+                            color = Color.White,
+                            bgColor = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }

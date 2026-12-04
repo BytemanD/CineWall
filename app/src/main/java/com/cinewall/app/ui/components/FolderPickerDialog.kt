@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,14 +31,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ClickableSurfaceScale
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.cinewall.app.scanner.LocalFolderBrowser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.random.Random
 
 /**
  * 应用内自绘的目录选择器：先选磁盘，再逐层进入子文件夹。
@@ -148,10 +155,9 @@ fun FolderPickerDialog(
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(Modifier.width(12.dp))
-                            SecondaryTvButton(
-                                label = "去授权",
+                            DefaultBtn(
                                 onClick = { requestAccess() },
-                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                                label = "去授权",
                             )
                         }
                     }
@@ -163,26 +169,16 @@ fun FolderPickerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (currentPath != null) {
-                        Surface(
+                        DefaultBtn(
                             onClick = { goBack() },
-                            shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
-                            modifier = Modifier.tvTouchClick { goBack() },
-                        ) {
-                            Text(
-                                "← 上一级",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
+                            label = "上一级",
+                            icon = Icons.Filled.ArrowBackIosNew
+                        )
+                        Spacer(Modifier.width(16.dp))
                     }
-                    Text(
-                        text = currentPath ?: "存储设备",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    BodyText(
+                        currentPath ?: "存储设备",
+                        maxLines = 2,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -214,16 +210,8 @@ fun FolderPickerDialog(
                                 )
                                 Spacer(Modifier.height(10.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    SecondaryTvButton(
-                                        label = "重新加载",
-                                        onClick = { refreshKey++ },
-                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                                    )
-                                    SecondaryTvButton(
-                                        label = "授予所有文件访问权限",
-                                        onClick = { requestAccess() },
-                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                                    )
+                                    DefaultBtn({ refreshKey++ }, label = "重新加载")
+                                    DefaultBtn({ requestAccess() }, label = "授予所有文件访问权限")
                                 }
                             }
 
@@ -297,6 +285,7 @@ fun FolderPickerDialog(
                                             onClick = enter,
                                             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
                                             modifier = Modifier.fillMaxWidth().tvTouchClick(enter),
+                                            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
                                         ) {
                                             Text(
                                                 entry.name,
@@ -317,28 +306,18 @@ fun FolderPickerDialog(
 
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = currentPath?.let { "当前选择：$it" } ?: "未选择文件夹",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    SecondaryTvButton(
-                        label = "取消",
+                    Spacer(Modifier.weight(1f))
+                    DefaultBtn(
                         onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                        label = "取消",
                     )
                     Spacer(Modifier.width(10.dp))
-                    PrimaryTvButton(
-                        label = if (currentPath == rootPath && currentPath != null) "使用整块磁盘" else "使用此文件夹",
+                    DefaultBtn(
                         onClick = {
                             currentPath?.let { path -> onPick(Uri.fromFile(File(path)).toString()) }
                         },
+                        label = if (currentPath == rootPath && currentPath != null) "添加整块磁盘" else "添加此文件夹",
                         enabled = currentPath != null,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
                     )
                 }
             }

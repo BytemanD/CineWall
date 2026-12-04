@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,23 +52,12 @@ fun ConfirmDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(24.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+//                Spacer(Modifier.height(24.dp))
+                HorizontalDivider(Modifier.padding(top = 24.dp, bottom = 8.dp))
+                SpacedRow {
                     Spacer(Modifier.weight(1f))
-                    SecondaryTvButton(
-                        label = dismissLabel,
-                        onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    PrimaryTvButton(
-                        label = confirmLabel,
-                        onClick = onConfirm,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                    )
+                    DefaultBtn(onDismiss, label = dismissLabel)
+                    DefaultBtn(onConfirm, label = confirmLabel, bgColor = MaterialTheme.colorScheme.error)
                 }
             }
         }

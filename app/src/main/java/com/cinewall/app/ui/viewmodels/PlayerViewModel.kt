@@ -6,19 +6,26 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.repository.ConfigRepository
+import com.cinewall.app.ui.player.EpisodeOption
 import com.cinewall.app.ui.player.PlayerController
+import com.cinewall.app.ui.player.TrackOption
+import com.cinewall.app.ui.player.formatTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @OptIn(UnstableApi::class)
 enum class ScaleMode(val label: String, val value: Int) {
@@ -63,6 +70,7 @@ class PlayerViewModel(
     val showControl = _showControl.asStateFlow()
 
     fun openPanel() {
+        refreshTracks()
         _showPanel.value = true
     }
 
@@ -102,6 +110,91 @@ class PlayerViewModel(
         }
     }
 
+    private val _currentId = MutableStateFlow(media.id)
+    val currentId = _currentId.asStateFlow()
+
+    private val _currentMedia = MutableStateFlow(media)
+    val currentMedia = _currentMedia.asStateFlow()
+
+    private val _episodeOptions = MutableStateFlow(buildEpisodeOptions(media.id))
+    val episodeOptions = _episodeOptions.asStateFlow()
+
+    private val _episodePickerVisible = MutableStateFlow(false)
+    val episodePickerVisible = _episodePickerVisible.asStateFlow()
+
+    private val currentEpisodeIndex: Int
+        get() = episodes.indexOfFirst { it.id == _currentId.value }
+
+    val previousEpisodeId: String?
+        get() = currentEpisodeIndex.takeIf { it > 0 }?.let { episodes[it - 1].id }
+
+    val nextEpisodeId: String?
+        get() = currentEpisodeIndex.takeIf { it >= 0 }?.let { episodes.getOrNull(it + 1)?.id }
+
+    fun switchToEpisode(id: String) {
+        if (id == _currentId.value) {
+            _episodePickerVisible.value = false
+            return
+        }
+        val target = episodes.firstOrNull { it.id == id } ?: return
+        _currentId.value = target.id
+        _currentMedia.value = target
+        _episodeOptions.value = buildEpisodeOptions(target.id)
+        _episodePickerVisible.value = false
+    }
+
+    fun playPreviousEpisode() {
+        val id = previousEpisodeId
+        if (id == null) {
+            _toastMessage.value = "没有上一集了"
+            return
+        }
+        switchToEpisode(id)
+    }
+
+    fun playNextEpisode() {
+        val id = nextEpisodeId
+        if (id == null) {
+            _toastMessage.value = "没有下一集了"
+            return
+        }
+        switchToEpisode(id)
+    }
+
+    /** 播放结束自动续播下一集；没有下一集时什么都不做。 */
+    fun autoPlayNext() {
+        nextEpisodeId?.let { switchToEpisode(it) }
+    }
+
+    fun openEpisodePicker() {
+        if (episodes.isEmpty()) {
+            _toastMessage.value = "当前没有可切换的剧集"
+            return
+        }
+        _showPanel.value = false
+        _showControl.value = true
+        _episodePickerVisible.value = true
+    }
+
+    fun closeEpisodePicker() {
+        _episodePickerVisible.value = false
+    }
+
+    private fun buildEpisodeOptions(currentId: String): List<EpisodeOption> =
+        episodes.map { episode ->
+            val number =
+                if (episode.seasonNumber > 0 || episode.episodeNumber > 0) {
+                    "S%02dE%02d ".format(episode.seasonNumber, episode.episodeNumber)
+                } else {
+                    ""
+                }
+            EpisodeOption(
+                id = episode.id,
+                label = number + episode.episodeTitle.ifBlank { episode.displayTitle },
+                current = episode.id == currentId,
+            )
+        }
+
     private val playbackRememberSpeed =
         rep.playbackRememberSpeed.get().stateIn(
             viewModelScope,
@@ -128,6 +221,8 @@ class PlayerViewModel(
         val speed = rep.playbackSpeed.get().first()
         _playerSpeed.value = speed
         _longPressSpeed.value = rep.playbackLongPressSpeed.get().first()
+
+//        seekStep.value =
         speedLoaded = true
         Log.i("PlayerViewModel", "load persisted speed: $speed")
         return speed
@@ -189,10 +284,45 @@ class PlayerViewModel(
         controller.playPause()
     }
 
+    private val _textTracks = MutableStateFlow<List<TrackOption>>(emptyList())
+    val textTracks = _textTracks.asStateFlow()
+
+    private val _audioTracks = MutableStateFlow<List<TrackOption>>(emptyList())
+    val audioTracks = _audioTracks.asStateFlow()
+
+    /** 从 ExoPlayer 当前轨道重新读取字幕 / 音轨列表和选中状态。 */
+    fun refreshTracks() {
+        val text = controller.trackOptions(C.TRACK_TYPE_TEXT)
+        val audio = controller.trackOptions(C.TRACK_TYPE_AUDIO)
+        _textTracks.value = text
+        _audioTracks.value = audio
+        Log.i("PlayerViewModel", "refreshTracks: text=${text.size}, audio=${audio.size}")
+    }
+
+    fun selectTextTrack(option: TrackOption) {
+        controller.selectTrack(C.TRACK_TYPE_TEXT, option)
+        refreshTracks()
+        _toastMessage.value = "字幕：${option.label}"
+    }
+
+    fun selectAudioTrack(option: TrackOption) {
+        controller.selectTrack(C.TRACK_TYPE_AUDIO, option)
+        refreshTracks()
+        _toastMessage.value = "音轨：${option.label}"
+    }
+
     private val playerListener =
         object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 _isPlaying.value = isPlaying
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                refreshTracks()
+            }
+
+            override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
+                refreshTracks()
             }
         }
 
@@ -234,6 +364,27 @@ class PlayerViewModel(
     fun toggleShowProgressInfo() {
         viewModelScope.launch { rep.playbackShowProgressInfo.set(!showProgressInfo.value) }
     }
+
+    val seekSteps = ConfigLoader.CONF.player.seekSteps
+    val seekStep = rep.seekStep.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, ConfigLoader.CONF.player.defaultSeekStep
+    )
+
+    fun seek(deltaMs: Long) {
+        val currentPosition = controller.player.currentPosition
+        controller.player.seekTo(currentPosition + deltaMs)
+    }
+    fun setSeekStep(step: Int) { viewModelScope.launch { rep.seekStep.set(step) } }
+    fun seekRewind(deltaMs: Long? = null) { seek(deltaMs ?: (seekStep.value * (- 1_000L))) }
+    fun seekForward(deltaMs: Long? = null) { seek(deltaMs ?: (seekStep.value * 1_000L)) }
+
+    val autoSubtitle = rep.autoSubtitle.get().stateIn(
+        viewModelScope, SharingStarted.Eagerly, ConfigLoader.CONF.player.autoSubtitle
+    )
+    fun setAutoSubtitle(value: Boolean) {
+        viewModelScope.launch { rep.autoSubtitle.set(value) }
+    }
+
 }
 
 class PlayerViewModelFactory(

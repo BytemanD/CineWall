@@ -1,5 +1,7 @@
 package com.cinewall.app.ui.navigation
 
+import android.annotation.SuppressLint
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +17,14 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -26,9 +32,11 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
+import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.SelectableChipColors
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.cinewall.app.ui.components.CineWallLogo
@@ -68,7 +76,7 @@ val menuItems =
         TopMenuItem(Routes.SETTINGS, Icons.Outlined.Settings, selectedIcon = Icons.Filled.Settings),
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvTopNavigationBar(navController: NavController) {
     // 监听当前路由，用于高亮选中的菜单
@@ -84,37 +92,31 @@ fun TvTopNavigationBar(navController: NavController) {
     Surface(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(top = 40.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             CineWallLogo()
             Spacer(Modifier.width(24.dp))
             menuItems.forEach { item ->
                 val isSelected = currentRoute == item.route
-                if (isSelected) {
-                    LocalFocusManager.current.clearFocus(true)
-                }
                 if (item.route == Routes.SETTINGS) {
                     Spacer(Modifier.weight(1f))
                 }
-                Button(
+                FilterChip(
+                    selected = currentRoute == item.route,
                     onClick = { navController.navigate(item.route) },
-                    modifier = Modifier.tvTouchClick { navController.navigate(item.route) },
-                    colors =
-                        ButtonDefaults.colors(
-                            containerColor = if (isSelected) primary else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = secondary,
-                            focusedContentColor = secondary,
-                            pressedContentColor = secondary,
-                            focusedContainerColor = if (isSelected) primary else primary.copy(0.3f),
-                            pressedContainerColor = primary,
-                        ),
-                    shape =
-                        ButtonDefaults.shape(
-                            shape = RoundedCornerShape(16.dp),
-                        ),
-                    glow =
-                        ButtonDefaults.glow(
-                            focusedGlow = Glow(primary.copy(alpha = 0.5f), 16.dp),
-                        ),
+                    modifier = Modifier.tvTouchClick { navController.navigate(item.route) }
+                        ,
+                    colors =  FilterChipDefaults.colors(
+//                        containerColor = primary.copy(alpha = 0.7f),
+                        contentColor = secondary,
+                        selectedContainerColor = primary,
+                        selectedContentColor = secondary,
+//                        focusedContainerColor = primary,
+                        focusedContentColor = secondary,
+                        focusedSelectedContainerColor = primary,
+                        focusedSelectedContentColor = secondary
+                    ),
+                    glow = FilterChipDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp))
                 ) {
                     Icon(
                         imageVector = if (isSelected) item.selectedIcon ?: item.icon else item.icon,

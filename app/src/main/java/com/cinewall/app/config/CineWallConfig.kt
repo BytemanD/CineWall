@@ -52,4 +52,8 @@ data class PlayerConfig(
     val playbackRememberSpeed: Boolean = true,
     val playbackShowCurrentTime: Boolean = false,
     val playbackShowProgressInfo: Boolean = false,
-)
+
+    val seekSteps: List<Int> = listOf(5, 10, 15, 30, 60),
+    val defaultSeekStep: Int = 10,
+    val autoSubtitle: Boolean = true,
+    )

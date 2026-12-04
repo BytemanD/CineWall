@@ -2,6 +2,7 @@ package com.cinewall.app.repository
 
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
+import com.cinewall.app.model.PlaybackProgress
 import com.cinewall.app.model.PlaybackSettings
 import com.cinewall.app.model.ScanResult
 import com.cinewall.app.model.TvSeason
@@ -66,6 +67,19 @@ interface MediaRepository {
         mediaId: String,
         positionMs: Long,
     )
+
+    /** 读取播放进度、总时长、最后播放时间和是否看完 */
+    fun loadPlaybackProgress(mediaId: String): PlaybackProgress
+
+    /** 保存播放进度；会自动记录最后播放时间并按进度判断是否已完成 */
+    fun savePlaybackProgress(
+        mediaId: String,
+        positionMs: Long,
+        durationMs: Long,
+    )
+
+    /** 播放进度变化时发出通知，首页“最近播放”用它刷新 */
+    fun observePlaybackChanges(): Flow<Long>
 
     /** 扫描所有已选文件夹并入库 */
     suspend fun scanFolders(): ScanResult

@@ -12,10 +12,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.text.CueGroup
+import androidx.media3.common.text.SubtitleStyle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import com.cinewall.app.ui.viewmodels.ScaleMode
 
 /** 一条可选轨道（字幕/音轨） */
@@ -36,6 +38,7 @@ class PlayerController(context: Context) {
     val player: ExoPlayer = ExoPlayer.Builder(context).build()
     var playerView: PlayerView? = null
         private set
+    private var subtitleView: SubtitleView? = null
 
     var autoNext: Boolean = true
     var rememberSpeed: Boolean = true
@@ -62,9 +65,14 @@ class PlayerController(context: Context) {
             override fun onTracksChanged(tracks: Tracks) {
                 if (!textTrackManuallySelected) autoSelectPreferredTextTrack(tracks)
             }
+
+            override fun onCues(cueGroup: CueGroup) {
+                subtitleView?.setCues(cueGroup.cues)
+            }
         }
 
     init {
+        Log.i("PlayerController", "init")
         player.addListener(listener)
     }
 
@@ -87,6 +95,7 @@ class PlayerController(context: Context) {
         player.playbackParameters = PlaybackParameters(speed.coerceIn(0.5f, 3.0f))
         player.prepare()
         player.playWhenReady = true
+
     }
 
     fun bind(view: PlayerView) {
@@ -94,23 +103,33 @@ class PlayerController(context: Context) {
         view.player = player
 //        view.useController = false // 使用自定义覆盖层
         view.resizeMode = scaleMode.value
-        // PlayerView 默认会把 CaptionStyleCompat.DEFAULT 套到字幕上，
-        // 而这个默认样式的背景是黑色；这里改成透明背景 + 黑色描边，
-        // 字幕既没有黑框，在亮/暗画面上也都看得清。
-        view.subtitleView?.setStyle(
-            CaptionStyleCompat(
-                Color.WHITE,
-                Color.TRANSPARENT,
-                Color.TRANSPARENT,
-                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
-                Color.BLACK,
-                null,
-            ),
-        )
+        // 默认系统字幕样式带黑色背景；这里改成透明背景 + 黑色描边。
+        view.subtitleView?.setStyle(subtitleStyle())
     }
+
+    /** 给 Compose 播放器的字幕槽挂 SubtitleView，cue 通过 [Player.Listener.onCues] 推送。 */
+    fun bindSubtitleView(view: SubtitleView) {
+        subtitleView = view
+        view.setStyle(subtitleStyle())
+        view.setBottomPaddingFraction(0.08f)
+        // 绑定瞬间可能已经派发过 cue，先同步一次当前字幕。
+        view.setCues(player.currentCues.cues)
+    }
+
+    private fun subtitleStyle(): SubtitleStyle =
+        SubtitleStyle
+            .Builder()
+            .setForegroundColor(Color.WHITE)
+            .setBackgroundColor(Color.TRANSPARENT)
+            .setWindowColor(Color.TRANSPARENT)
+            .setEdgeType(SubtitleStyle.EDGE_TYPE_OUTLINE)
+            .setEdgeColor(Color.BLACK)
+            .build()
 
     fun release() {
         player.removeListener(listener)
+        subtitleView?.setCues(emptyList())
+        subtitleView = null
         playerView?.player = null
         playerView = null
         player.release()
@@ -231,6 +250,21 @@ class PlayerController(context: Context) {
     private fun autoSelectPreferredTextTrack(tracks: Tracks) {
         if (autoSelectingTextTrack) return
         autoSelectingTextTrack = true
+//        Log.i("PlayerController", "tracks.groups: ${tracks.groups.size}")
+//        tracks.groups.forEach { group ->
+//            for (i in 0 until group.length) {
+//                // 可选：只处理播放器支持的轨道
+//                if (!group.isTrackSupported(i)) continue
+//
+//                val format = group.getTrackFormat(i)
+//                val language = format.language // 例如 "zh", "en"
+//                val label = format.label       // 例如 "中文 (简体)"
+//                Log.i("PlayerController", "found track: ${group.type} ${language} ${label}")
+//
+//                // 在这里收集轨道信息，用于展示给用户选择
+////                allSubtitleTracks.add(group to i)
+//            }
+//        }
         try {
             var bestGroup: TrackGroup? = null
             var bestIndex = -1

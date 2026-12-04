@@ -53,10 +53,10 @@ import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.Description
 import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.LabelText
-import com.cinewall.app.ui.components.PrimaryTvButton
-import com.cinewall.app.ui.components.SecondaryTvButton
 import com.cinewall.app.ui.components.StaticChip
 import com.cinewall.app.ui.components.Tag
+import com.cinewall.app.ui.components.TextSize
+import com.cinewall.app.ui.components.TitleText
 import com.cinewall.app.ui.components.TvCard
 import com.cinewall.app.ui.components.tvTouchClick
 import com.cinewall.app.ui.theme.PosterPlaceholder
@@ -120,7 +120,6 @@ fun DetailScreen(
                     scope.launch {
                         val result = repository.scrapeItem(data)
                         item = result
-                        status = if (result.scraped) "\u300c${result.displayTitle}\u300d\u5267\u5275\u5b8c\u6210" else "\u672a\u627e\u5230\u5339\u914d\u6570\u636e"
                     }
                 },
                 onBack = onNavigateBack,
@@ -154,9 +153,7 @@ fun DetailScreen(
                                     Text(label)
                                     Spacer(Modifier.width(4.dp))
                                     if (tmdbCount > 0)
-                                        {
-                                            StaticChip("$localCount/$tmdbCount", rounded = true)
-                                        }
+                                        StaticChip("$localCount/$tmdbCount", rounded = true)
                                 }
                             } else {
                                 OutlinedButton(
@@ -312,32 +309,13 @@ private fun EpisodeRow(
         }
 
     TvCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(width = 148.dp, height = 84.dp).clip(RoundedCornerShape(9.dp))) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    placeholder = ColorPainter(PosterPlaceholder),
-                )
-            }
+        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TitleText(code)
             Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = code,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = episode.episodeTitle.ifBlank { episode.displayTitle },
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            TitleText(
+                episode.episodeTitle.ifBlank { episode.displayTitle },
+                size = TextSize.Small
+            )
         }
     }
 }

@@ -89,10 +89,11 @@ fun LibraryScreen(
         modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 24.dp),
     ) {
-        Column(modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Spacer(Modifier.height(8.dp))
             SpacedRow {
-                ChipGroup(KIND_LABELS, onChanged = { v -> kind = v }, label = "类别:")
+                ChipGroup(KIND_LABELS, onChanged = { v -> kind = v }, label = "类别:",
+                    defaultSelected = kind)
                 Spacer(Modifier.weight(1f))
                 DefaultBtn(
                     { scope.launch { viewModel.scanAll() } },

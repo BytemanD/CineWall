@@ -21,6 +21,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.cinewall.app.model.MediaItem
+import com.cinewall.app.model.PlaybackProgress
 
 /** 横向海报货架：标题 + 数量 + 查看全部 + 遥控器可左右移动的海报行 */
 @Composable
@@ -30,6 +31,7 @@ fun MediaShelf(
     items: List<MediaItem>,
     onOpen: (MediaItem) -> Unit,
     onSeeAll: (() -> Unit)? = null,
+    progressFor: (MediaItem) -> PlaybackProgress? = { null },
 ) {
     if (items.isEmpty()) return
     Column(modifier = modifier.fillMaxWidth()) {
@@ -74,7 +76,13 @@ fun MediaShelf(
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
         ) {
             items(items.take(14), key = { it.id }) { item ->
-                TvPosterCard(item = item, onClick = { onOpen(item) })
+                val progress = progressFor(item)
+                TvPosterCard(
+                    item = item,
+                    onClick = { onOpen(item) },
+                    watchFraction = progress?.fraction ?: 0f,
+                    completed = progress?.completed == true,
+                )
             }
         }
     }

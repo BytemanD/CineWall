@@ -45,6 +45,7 @@ fun TvPosterCard(
     width: Dp = 176.dp,
     showMeta: Boolean = true,
     watchFraction: Float = 0f,
+    completed: Boolean = false,
 ) {
     val posterHeight = width * 1.42f
 
@@ -90,6 +91,12 @@ fun TvPosterCard(
                     Badge(
                         text = if (item.seasonNumber > 0) "S${item.seasonNumber}" else "剧集",
                         modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                    )
+                }
+                if (completed) {
+                    Badge(
+                        text = "已完成",
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                     )
                 }
                 if (watchFraction > 0.02f) {

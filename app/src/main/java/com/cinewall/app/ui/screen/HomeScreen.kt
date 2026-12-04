@@ -25,8 +25,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
+import com.cinewall.app.model.PlaybackProgress
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
+import com.cinewall.app.scanner.TvShowMatcher
 import com.cinewall.app.ui.components.EmptyLibraryState
 import com.cinewall.app.ui.components.HeroCarousel
 import com.cinewall.app.ui.components.MediaShelf
@@ -61,6 +63,65 @@ fun HomeScreen(
     val shows = remember(showItems) { showItems.aggregateForDisplay() }
     val folders by remember { mutableStateOf(repository.loadScanFolders()) }
 
+    // 播放进度变化时刷新“最近播放”
+    val playbackTick by repository.observePlaybackChanges().collectAsState(initial = 0L)
+    // 展示卡片 id -> 播放进度；剧集进度取该剧所有子集的平均值
+    val recentPlayback: Map<String, PlaybackProgress> =
+        remember(all, allItems, playbackTick) {
+            val progressByCard = mutableMapOf<String, PlaybackProgress>()
+
+            // 电影：卡片 id 就是媒体 id
+            all.filter { it.mediaType == MediaType.MOVIE }.forEach { movie ->
+                val progress = repository.loadPlaybackProgress(movie.id)
+                if (progress.hasPlayed) progressByCard[movie.id] = progress
+            }
+
+            // 剧集：数据库里一集一条，卡片 id 来自真实首集，用首集的剧名做 key；
+            // 不能再用 showTitle(card.fileName)，它会对已去掉季集标记的剧名再截断一次。
+            val episodeTitleById =
+                allItems.filter { it.mediaType == MediaType.TV_SHOW }
+                    .associate { it.id to TvShowMatcher.showTitle(it.fileName) }
+            val showCardByTitle =
+                all.filter { it.mediaType == MediaType.TV_SHOW }
+                    .mapNotNull { card ->
+                        val title = episodeTitleById[card.id] ?: return@mapNotNull null
+                        title to card
+                    }
+                    .toMap()
+            // 剧集：整部剧的进度按所有子集平均计算，而不是只用最后播放的那一集。
+            val episodesByTitle =
+                allItems.filter { it.mediaType == MediaType.TV_SHOW }
+                    .groupBy { TvShowMatcher.showTitle(it.fileName) }
+            episodesByTitle.forEach { (title, episodes) ->
+                val card = showCardByTitle[title] ?: return@forEach
+                val progresses = episodes.map { repository.loadPlaybackProgress(it.id) }
+                if (progresses.none { it.hasPlayed }) return@forEach
+                val totalFraction =
+                    progresses.sumOf { progress ->
+                        when {
+                            progress.completed -> 1.0
+                            progress.durationMs > 0L -> progress.fraction.toDouble()
+                            else -> 0.0
+                        }
+                    }.toFloat()
+                progressByCard[card.id] =
+                    PlaybackProgress(
+                        lastPlayedAt = progresses.maxOf { it.lastPlayedAt },
+                        completed = progresses.all { it.completed },
+                        aggregateFraction = (totalFraction / episodes.size).coerceIn(0f, 1f),
+                    )
+            }
+            progressByCard
+        }
+
+    val recentlyPlayed =
+        remember(all, recentPlayback) {
+            val byId = all.associateBy { it.id }
+            recentPlayback.entries
+                .sortedByDescending { it.value.lastPlayedAt }
+                .mapNotNull { byId[it.key] }
+        }
+
     Box(
         modifier =
             modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(
@@ -87,7 +148,6 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 ) {
-                    val recent = all.sortedByDescending { it.scannedAt }.take(14)
                     val hero =
                         (
                             all.filter { it.backdropPath.isNotBlank() || it.posterPath.isNotBlank() }
@@ -101,10 +161,10 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(28.dp))
                     MediaShelf(
-                        title = "最近添加",
-                        items = recent,
+                        title = "最近播放",
+                        items = recentlyPlayed,
                         onOpen = onOpenDetail,
-                        onSeeAll = { onNavigateToLibrary("all") },
+                        progressFor = { item -> recentPlayback[item.id] },
                     )
                     Spacer(Modifier.height(22.dp))
                     if (movies.isNotEmpty()) {

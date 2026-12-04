@@ -11,10 +11,10 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(na
 
 class ConfigRepository(context: Context) {
     // 播放配置（Application 生命周期）
-    val autoSubtitle =
-        context.settingsDataStore.boolPrefsOption(
-            "autoSubtitle",
-            ConfigLoader.CONF.library.autoSubtitle,
+
+    /** 自动加载与视频同名的 .srt/.ass/.vtt 等字幕 */
+    val autoSubtitle = context.settingsDataStore.boolPrefsOption(
+            "autoSubtitle", ConfigLoader.CONF.library.autoSubtitle,
         )
     val autoScanAfterStarted =
         context.settingsDataStore.boolPrefsOption(
@@ -75,4 +75,9 @@ class ConfigRepository(context: Context) {
     val completeOnboarding = context.settingsDataStore.boolPrefsOption(
         "completeOnboarding", false,
     )
+
+    val seekStep = context.settingsDataStore.intPrefsOption(
+        "seekStep", ConfigLoader.CONF.player.defaultSeekStep
+    )
+
 }

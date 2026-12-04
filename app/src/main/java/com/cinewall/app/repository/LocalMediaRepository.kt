@@ -10,6 +10,7 @@ import com.cinewall.app.db.AppDatabase
 import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.model.MediaItem
 import com.cinewall.app.model.MediaType
+import com.cinewall.app.model.PlaybackProgress
 import com.cinewall.app.model.PlaybackSettings
 import com.cinewall.app.model.ScanResult
 import com.cinewall.app.model.TvSeason
@@ -22,6 +23,8 @@ import com.cinewall.app.scraper.TmdbScraper
 import com.cinewall.app.utils.DocumentsPathUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -32,6 +35,9 @@ const val KEY_THEME_MODE = "theme_mode" // 0 system,1 light,2 dark
 const val KEY_THEME_PALETTE = "theme_palette"
 const val KEY_PLAYBACK_SETTINGS = "playback_settings"
 const val KEY_PLAYBACK_POSITION = "playback_position"
+const val KEY_PLAYBACK_DURATION = "playback_duration"
+const val KEY_PLAYBACK_LAST_PLAYED = "playback_last_played"
+const val KEY_PLAYBACK_COMPLETED = "playback_completed"
 
 const val KEY_autoScanAfterStarted = "autoScanAfterStarted"
 const val KEY_autoScrapAfterScan = "autoScrapAfterScan"
@@ -45,6 +51,14 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
     }
     private val scanner = MediaScanner(context)
     private val mediaSeasonDao = db.mediaSeasonDao()
+
+    /** 播放进度变化通知；首页“最近播放”靠它刷新。 */
+    private val _playbackChanges = MutableStateFlow(0L)
+
+    private companion object {
+        /** 距离结尾 5 秒内算作已看完 */
+        const val COMPLETION_TOLERANCE_MS = 5_000L
+    }
 
     override fun getMediaByType(type: MediaType): Flow<List<MediaItem>> = db.mediaDao().getByType(type.name)
 
@@ -140,8 +154,42 @@ class LocalMediaRepository(private val context: Context) : MediaRepository {
         mediaId: String,
         positionMs: Long,
     ) {
-        prefs.edit().putLong("${KEY_PLAYBACK_POSITION}_$mediaId", positionMs.coerceAtLeast(0L)).apply()
+        // 兼容旧调用：只更新位置，但顺带刷新“最近播放”时间。
+        val stored = loadPlaybackProgress(mediaId)
+        savePlaybackProgress(mediaId, positionMs, stored.durationMs)
     }
+
+    override fun loadPlaybackProgress(mediaId: String): PlaybackProgress =
+        PlaybackProgress(
+            positionMs = prefs.getLong("${KEY_PLAYBACK_POSITION}_$mediaId", 0L),
+            durationMs = prefs.getLong("${KEY_PLAYBACK_DURATION}_$mediaId", 0L),
+            lastPlayedAt = prefs.getLong("${KEY_PLAYBACK_LAST_PLAYED}_$mediaId", 0L),
+            completed = prefs.getBoolean("${KEY_PLAYBACK_COMPLETED}_$mediaId", false),
+        )
+
+    override fun savePlaybackProgress(
+        mediaId: String,
+        positionMs: Long,
+        durationMs: Long,
+    ) {
+        val stored = loadPlaybackProgress(mediaId)
+        val safePosition = positionMs.coerceAtLeast(0L)
+        // 刚打开播放器时 duration 可能还是 0，不要用 0 覆盖掉已知时长。
+        val safeDuration = durationMs.takeIf { it > 0L } ?: stored.durationMs
+        val completed =
+            safeDuration > 0L &&
+                safePosition > 0L &&
+                safePosition >= safeDuration - COMPLETION_TOLERANCE_MS
+        prefs.edit()
+            .putLong("${KEY_PLAYBACK_POSITION}_$mediaId", safePosition)
+            .putLong("${KEY_PLAYBACK_DURATION}_$mediaId", safeDuration)
+            .putLong("${KEY_PLAYBACK_LAST_PLAYED}_$mediaId", System.currentTimeMillis())
+            .putBoolean("${KEY_PLAYBACK_COMPLETED}_$mediaId", completed)
+            .apply()
+        _playbackChanges.value = _playbackChanges.value + 1L
+    }
+
+    override fun observePlaybackChanges(): Flow<Long> = _playbackChanges.asStateFlow()
 
     private fun currentScraper(): MetadataScraper = buildScraper()
 

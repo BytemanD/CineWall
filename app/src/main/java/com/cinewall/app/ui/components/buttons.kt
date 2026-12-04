@@ -84,6 +84,7 @@ fun DefaultBtn(
     icon: ImageVector? = null,
     appendIcon: ImageVector? = null,
     enabled: Boolean = true,
+    color: Color? = null,
     bgColor: Color? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -97,23 +98,22 @@ fun DefaultBtn(
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier.tvTouchClick(onClick),
-        glow = ButtonDefaults.glow(
-            focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp),
-        ),
+        scale = ButtonDefaults.scale(focusedScale = 1.02f),
+        glow = ButtonDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
         colors = if (bgColor != null) ButtonDefaults.colors(containerColor = bgColor) else ButtonDefaults.colors()
     ) {
         if (icon != null) {
             Icon(imageVector = icon, contentDescription = icon.name,
-                tint = LocalContentColor.current)
+                tint = color ?: LocalContentColor.current)
             Spacer(Modifier.width(4.dp))
         }
         if (label != null) {
-            TitleText(label)
+            TitleText(label, color = color ?: LocalContentColor.current)
         }
         if (appendIcon!= null) {
             Spacer(Modifier.width(4.dp))
             Icon(imageVector = appendIcon, contentDescription = appendIcon.name,
-                tint = LocalContentColor.current)
+                tint = color ?: LocalContentColor.current)
         }
     }
 }
