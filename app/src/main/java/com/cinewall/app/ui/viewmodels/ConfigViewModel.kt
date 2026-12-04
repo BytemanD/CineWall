@@ -2,7 +2,6 @@ package com.cinewall.app.ui.viewmodels
 
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.cinewall.app.config.ConfigLoader
 import com.cinewall.app.model.GlobalSnackBar
@@ -16,7 +15,8 @@ import kotlinx.coroutines.launch
 
 class ConfigViewModel(
     val rep: ConfigRepository,
-    val mediaRepository: MediaRepository) : ViewModel() {
+    val mediaRepository: MediaRepository,
+) : ViewModel() {
     val themeModes =
         listOf(
             "跟随系统" to ThemeMode.SYSTEM.value,
@@ -223,13 +223,16 @@ class ConfigViewModel(
             GlobalSnackBar.show("开始重新刮削")
             val count = mediaRepository.scrapeAll(force = true)
             GlobalSnackBar.show("重新刮削完成：$count 部")
-
         }
     }
 
-    val completeOnboarding = rep.completeOnboarding.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, false
-    )
+    val completeOnboarding =
+        rep.completeOnboarding.get().stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            false,
+        )
+
     fun resetCompleteOnboarding() {
         viewModelScope.launch {
             rep.completeOnboarding.set(false)

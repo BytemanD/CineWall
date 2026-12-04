@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -176,9 +175,10 @@ private fun HeroPage(
                         right = FocusRequester.Cancel
                     }
                 }.tvTouchClick { onPlay(item) },
-        glow = CardDefaults.glow(
-            focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp)
-        ),
+        glow =
+            CardDefaults.glow(
+                focusedGlow = Glow(elevationColor = Color.Gray, elevation = 8.dp),
+            ),
     ) {
         val interactionSource = remember { MutableInteractionSource() }
         Box {

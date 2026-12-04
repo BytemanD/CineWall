@@ -18,14 +18,12 @@ import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.ui.player.EpisodeOption
 import com.cinewall.app.ui.player.PlayerController
 import com.cinewall.app.ui.player.TrackOption
-import com.cinewall.app.ui.player.formatTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 @OptIn(UnstableApi::class)
 enum class ScaleMode(val label: String, val value: Int) {
@@ -366,25 +364,40 @@ class PlayerViewModel(
     }
 
     val seekSteps = ConfigLoader.CONF.player.seekSteps
-    val seekStep = rep.seekStep.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, ConfigLoader.CONF.player.defaultSeekStep
-    )
+    val seekStep =
+        rep.seekStep.get().stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            ConfigLoader.CONF.player.defaultSeekStep,
+        )
 
     fun seek(deltaMs: Long) {
         val currentPosition = controller.player.currentPosition
         controller.player.seekTo(currentPosition + deltaMs)
     }
-    fun setSeekStep(step: Int) { viewModelScope.launch { rep.seekStep.set(step) } }
-    fun seekRewind(deltaMs: Long? = null) { seek(deltaMs ?: (seekStep.value * (- 1_000L))) }
-    fun seekForward(deltaMs: Long? = null) { seek(deltaMs ?: (seekStep.value * 1_000L)) }
 
-    val autoSubtitle = rep.autoSubtitle.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, ConfigLoader.CONF.player.autoSubtitle
-    )
+    fun setSeekStep(step: Int) {
+        viewModelScope.launch { rep.seekStep.set(step) }
+    }
+
+    fun seekRewind(deltaMs: Long? = null) {
+        seek(deltaMs ?: (seekStep.value * (-1_000L)))
+    }
+
+    fun seekForward(deltaMs: Long? = null) {
+        seek(deltaMs ?: (seekStep.value * 1_000L))
+    }
+
+    val autoSubtitle =
+        rep.autoSubtitle.get().stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            ConfigLoader.CONF.player.autoSubtitle,
+        )
+
     fun setAutoSubtitle(value: Boolean) {
         viewModelScope.launch { rep.autoSubtitle.set(value) }
     }
-
 }
 
 class PlayerViewModelFactory(

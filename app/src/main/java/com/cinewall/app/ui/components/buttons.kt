@@ -1,7 +1,5 @@
 package com.cinewall.app.ui.components
 
-import android.icu.text.CaseMap
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,14 +15,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonColors
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 
 enum class BtnSize {
     Large,
@@ -63,7 +58,8 @@ fun IconBtn(
             } else {
                 IconButtonDefaults.colors(
                     contentColor = color ?: MaterialTheme.colorScheme.onSurface,
-                    containerColor = bgColor,)
+                    containerColor = bgColor,
+                )
             },
         glow = ButtonDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
     ) {
@@ -100,20 +96,26 @@ fun DefaultBtn(
         modifier = modifier.tvTouchClick(onClick),
         scale = ButtonDefaults.scale(focusedScale = 1.02f),
         glow = ButtonDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
-        colors = if (bgColor != null) ButtonDefaults.colors(containerColor = bgColor) else ButtonDefaults.colors()
+        colors = if (bgColor != null) ButtonDefaults.colors(containerColor = bgColor) else ButtonDefaults.colors(),
     ) {
         if (icon != null) {
-            Icon(imageVector = icon, contentDescription = icon.name,
-                tint = color ?: LocalContentColor.current)
+            Icon(
+                imageVector = icon,
+                contentDescription = icon.name,
+                tint = color ?: LocalContentColor.current,
+            )
             Spacer(Modifier.width(4.dp))
         }
         if (label != null) {
             TitleText(label, color = color ?: LocalContentColor.current)
         }
-        if (appendIcon!= null) {
+        if (appendIcon != null) {
             Spacer(Modifier.width(4.dp))
-            Icon(imageVector = appendIcon, contentDescription = appendIcon.name,
-                tint = color ?: LocalContentColor.current)
+            Icon(
+                imageVector = appendIcon,
+                contentDescription = appendIcon.name,
+                tint = color ?: LocalContentColor.current,
+            )
         }
     }
 }

@@ -11,7 +11,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.cinewall.app.di.AppModule
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.LocalMediaRepository
-import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.ui.theme.CineWallTheme
 import com.cinewall.app.ui.viewmodels.ConfigViewModel
 
@@ -27,8 +26,11 @@ class PlayerActivity : ComponentActivity() {
         hideSystemBars()
         val configRepository = ConfigRepository(applicationContext.applicationContext)
 
-        val configViewModel = ConfigViewModel(configRepository,
-            mediaRepository = LocalMediaRepository(applicationContext.applicationContext))
+        val configViewModel =
+            ConfigViewModel(
+                configRepository,
+                mediaRepository = LocalMediaRepository(applicationContext.applicationContext),
+            )
         setContent {
             CineWallTheme(configViewModel) {
                 PlayerScreen(

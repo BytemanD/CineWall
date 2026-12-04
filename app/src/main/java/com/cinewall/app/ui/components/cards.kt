@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
@@ -24,6 +23,6 @@ fun TvCard(
         modifier = modifier.tvTouchClick(onClick),
         scale = CardDefaults.scale(focusedScale = scale),
         content = content,
-        glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp))
+        glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
     )
 }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,7 +43,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
@@ -176,7 +176,7 @@ fun SettingsScreen(
                                     .weight(1f)
                                     .tvTouchClick(onClick),
                             scale = CardDefaults.scale(focusedScale = 1.02f),
-                            glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp))
+                            glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
                         ) {
                             Row(Modifier.padding(16.dp)) {
                                 Column {
@@ -307,6 +307,7 @@ fun SettingsScreen(
                             Card(
                                 requestRemove,
                                 scale = CardDefaults.scale(focusedScale = 1.02f),
+                                glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
@@ -331,7 +332,7 @@ fun SettingsScreen(
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Icon(
-                                        painter = painterResource(android.R.drawable.ic_menu_delete),
+                                        Icons.Filled.RemoveCircleOutline,
                                         contentDescription = "移除文件夹",
                                         tint = danger,
                                     )
@@ -342,11 +343,6 @@ fun SettingsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Spacer(Modifier.weight(1f))
                         DefaultBtn(
-                            onClick = { showFolderPicker = true },
-                            label = "文件夹",
-                            icon = Icons.Filled.Add,
-                        )
-                        DefaultBtn(
                             {
                                 repository.saveScanFolders(emptyList())
                                 folders = emptyList()
@@ -354,7 +350,12 @@ fun SettingsScreen(
                             },
                             label = "清空",
                             color = Color.White,
-                            bgColor = MaterialTheme.colorScheme.error
+                            bgColor = MaterialTheme.colorScheme.error,
+                        )
+                        DefaultBtn(
+                            onClick = { showFolderPicker = true },
+                            label = "文件夹",
+                            icon = Icons.Filled.Add,
                         )
                     }
                 }
@@ -375,10 +376,10 @@ fun SettingsScreen(
                     "${ if (mediaGranted) "已" else "未" }获取媒体文件读取权限",
                     type = if (mediaGranted) AlertType.SUCCESS else AlertType.ERROR,
                     onClick =
-                        if (mediaGranted != true) {
+                        if (!mediaGranted) {
                             {
                                 permissionLauncher.launch(StoragePermissions.mediaPermissions())
-                            } 
+                            }
                         } else {
                             null
                         },
@@ -387,8 +388,8 @@ fun SettingsScreen(
                     "${ if (allFilesGranted) "已" else "未" }获取所有文件访问权限",
                     type = if (allFilesGranted) AlertType.SUCCESS else AlertType.ERROR,
                     onClick =
-                        if (allFilesGranted != true) {
-                            { requestAllFilesGranted() } 
+                        if (!allFilesGranted) {
+                            { requestAllFilesGranted() }
                         } else {
                             null
                         },
@@ -416,10 +417,12 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Spacer(Modifier.weight(1f))
-                        DefaultBtn(
-                            { viewModel.scrapeAll() },
-                            label = "重新刮削全部（覆盖现有元数据）",
-                        )
+                        SettingButtonRow("重新刮削全部", subtitle = "覆盖现有元数据") {
+                            DefaultBtn(
+                                { viewModel.resetCompleteOnboarding() },
+                                label = "执行",
+                            )
+                        }
                     }
                 }
             }
@@ -494,13 +497,14 @@ private fun SettingsCard(
                 title,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             )
-            if (subtitle != null)
+            if (subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 2.dp)
+                    modifier = Modifier.padding(vertical = 2.dp),
                 )
+            }
             if (content != null) {
                 Column(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

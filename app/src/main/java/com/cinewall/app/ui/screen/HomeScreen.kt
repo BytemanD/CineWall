@@ -32,7 +32,6 @@ import com.cinewall.app.scanner.TvShowMatcher
 import com.cinewall.app.ui.components.EmptyLibraryState
 import com.cinewall.app.ui.components.HeroCarousel
 import com.cinewall.app.ui.components.MediaShelf
-import com.cinewall.app.ui.components.TitleText
 import com.cinewall.app.ui.viewmodels.HomeViewModel
 import com.cinewall.app.utils.aggregateForDisplay
 import kotlinx.coroutines.launch

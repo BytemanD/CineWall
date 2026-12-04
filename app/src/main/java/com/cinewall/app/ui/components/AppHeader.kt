@@ -1,6 +1,5 @@
 package com.cinewall.app.ui.navigation
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -16,27 +14,20 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.tv.material3.FilterChip
-import androidx.tv.material3.FilterChipDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.SelectableChipColors
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.cinewall.app.ui.components.CineWallLogo
@@ -84,7 +75,7 @@ fun TvTopNavigationBar(navController: NavController) {
     val currentRoute = currentBackStackEntry?.destination?.route
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
-    
+
     if (currentBackStackEntry?.destination?.route == Routes.PLAYER) {
         return
     }
@@ -92,7 +83,7 @@ fun TvTopNavigationBar(navController: NavController) {
     Surface(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(top = 40.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CineWallLogo()
             Spacer(Modifier.width(24.dp))
@@ -104,19 +95,19 @@ fun TvTopNavigationBar(navController: NavController) {
                 FilterChip(
                     selected = currentRoute == item.route,
                     onClick = { navController.navigate(item.route) },
-                    modifier = Modifier.tvTouchClick { navController.navigate(item.route) }
-                        ,
-                    colors =  FilterChipDefaults.colors(
+                    modifier = Modifier.tvTouchClick { navController.navigate(item.route) },
+                    colors =
+                        FilterChipDefaults.colors(
 //                        containerColor = primary.copy(alpha = 0.7f),
-                        contentColor = secondary,
-                        selectedContainerColor = primary,
-                        selectedContentColor = secondary,
+                            contentColor = secondary,
+                            selectedContainerColor = primary,
+                            selectedContentColor = secondary,
 //                        focusedContainerColor = primary,
-                        focusedContentColor = secondary,
-                        focusedSelectedContainerColor = primary,
-                        focusedSelectedContentColor = secondary
-                    ),
-                    glow = FilterChipDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp))
+                            focusedContentColor = secondary,
+                            focusedSelectedContainerColor = primary,
+                            focusedSelectedContentColor = secondary,
+                        ),
+                    glow = FilterChipDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
                 ) {
                     Icon(
                         imageVector = if (isSelected) item.selectedIcon ?: item.icon else item.icon,

@@ -528,32 +528,6 @@ private fun PlaybackContent(
                     notePanelInteraction()
                     changeVolume(it)
                 },
-                onToggleAutoSubtitle = {
-                    notePanelInteraction()
-                    onUpdateSettings { it.copy(autoSubtitle = !it.autoSubtitle) }
-                    toast = "同名字幕设置已更新（下次播放生效）"
-                },
-                onToggleAutoNext = {
-                    notePanelInteraction()
-                    onUpdateSettings { it.copy(autoNext = !it.autoNext) }
-                },
-                onToggleRememberSpeed = {
-                    notePanelInteraction()
-                    onUpdateSettings { it.copy(rememberSpeed = !it.rememberSpeed) }
-                },
-                onLongPressSpeed = { speed ->
-                    notePanelInteraction()
-                    onUpdateSettings { it.copy(longPressSpeed = speed) }
-                    toast = "长按倍速 ${speed}x"
-                },
-                onToggleShowCurrentTime = {
-                    notePanelInteraction()
-                    onUpdateSettings { it.copy(showCurrentTime = !it.showCurrentTime) }
-                },
-                onToggleShowProgressInfo = {
-                    notePanelInteraction()
-                    onUpdateSettings { it.copy(showProgressInfo = !it.showProgressInfo) }
-                },
                 viewModel = viewModel,
                 modifier = Modifier.fillMaxWidth(),
             )

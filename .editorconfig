@@ -1,0 +1,5 @@
+root = true
+
+[*.{kt,kts}]
+# 开启 Ktlint 对 Jetpack Compose 的规则支持
+ktlint_compose = true

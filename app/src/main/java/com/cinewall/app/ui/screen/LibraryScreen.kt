@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 
 private val KINDS = listOf("all", "movies", "shows")
 private val KIND_LABELS = listOf("全部", "电影", "剧集")
-private val SORTS = listOf("最近添加", "标题", "评分", "年份")
+private val SORTS = listOf("最近添加", "名称", "评分", "年份")
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -92,8 +92,12 @@ fun LibraryScreen(
         Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Spacer(Modifier.height(8.dp))
             SpacedRow {
-                ChipGroup(KIND_LABELS, onChanged = { v -> kind = v }, label = "类别:",
-                    defaultSelected = kind)
+                ChipGroup(
+                    KIND_LABELS,
+                    onChanged = { v -> kind = v },
+                    label = "类别:",
+                    defaultSelected = kind,
+                )
                 Spacer(Modifier.weight(1f))
                 DefaultBtn(
                     { scope.launch { viewModel.scanAll() } },
@@ -112,7 +116,6 @@ fun LibraryScreen(
                 )
             }
             ChipGroup(SORTS, onChanged = { v -> sort = v }, label = "排序:")
-//            Spacer(Modifier.height(16.dp))
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyLibraryState(

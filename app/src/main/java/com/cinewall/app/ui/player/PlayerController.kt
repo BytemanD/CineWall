@@ -95,7 +95,6 @@ class PlayerController(context: Context) {
         player.playbackParameters = PlaybackParameters(speed.coerceIn(0.5f, 3.0f))
         player.prepare()
         player.playWhenReady = true
-
     }
 
     fun bind(view: PlayerView) {
@@ -262,7 +261,7 @@ class PlayerController(context: Context) {
 //                Log.i("PlayerController", "found track: ${group.type} ${language} ${label}")
 //
 //                // 在这里收集轨道信息，用于展示给用户选择
-////                allSubtitleTracks.add(group to i)
+// //                allSubtitleTracks.add(group to i)
 //            }
 //        }
         try {

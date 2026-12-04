@@ -1,9 +1,6 @@
 package com.cinewall.app.ui.components
 
 import android.util.Log
-import android.widget.Button
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -26,13 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.Glow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
-import com.cinewall.app.ui.components.DefaultBtn
 
 /** 简单布尔配置统一用「文字说明 + 开关」，不再用开/关按钮模拟。 */
 @Composable
@@ -42,23 +40,16 @@ fun SettingSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    padding: Dp = 16.dp,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    // 1. 监听焦点和悬停状态
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val isHovered by interactionSource.collectIsHoveredAsState()
-    val isHighlighted = isFocused || isHovered
-    val scale by animateFloatAsState(targetValue = if (isHighlighted) 1.02f else 1f)
-    val elevation by animateDpAsState(targetValue = if (isHighlighted) 18.dp else 0.dp)
-    val shape = RoundedCornerShape(16.dp)
-
     Card(
-        scale = CardDefaults.scale(focusedScale = 1.02f),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         onClick = { onCheckedChange(!checked) },
+        scale = CardDefaults.scale(focusedScale = 1.02f),
+        glow = CardDefaults.glow(focusedGlow = Glow(MaterialTheme.colorScheme.secondary, 16.dp)),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(padding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -67,7 +58,9 @@ fun SettingSwitchRow(
                         .weight(1f)
                         .tvTouchClick { onCheckedChange(!checked) },
             ) {
-                TitleText(label)
+                if (label.isNotEmpty())
+                    TitleText(label)
+
                 if (subtitle != null) {
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -173,12 +166,11 @@ fun <T> SettingCardListRow(
     }
 }
 
-
 @Composable
 fun SettingButtonRow(
     title: String,
-    subtitle: String? = null,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     button: @Composable () -> Unit,
 ) {
     Row(

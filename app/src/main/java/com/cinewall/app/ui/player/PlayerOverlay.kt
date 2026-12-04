@@ -30,10 +30,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Diversity1
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.WbSunny
@@ -70,9 +73,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -84,6 +87,7 @@ import com.cinewall.app.ui.components.DefaultBtn
 import com.cinewall.app.ui.components.IconBtn
 import com.cinewall.app.ui.components.LabelText
 import com.cinewall.app.ui.components.SelectableRow
+import com.cinewall.app.ui.components.SettingSwitchRow
 import com.cinewall.app.ui.components.TextSize
 import com.cinewall.app.ui.components.bindKeyEvents
 import com.cinewall.app.ui.components.tvTouchClick
@@ -411,10 +415,12 @@ fun BottomControls(
                 ),
             ),
     ) {
-        Column(Modifier
-            .fillMaxWidth()
-            .height(80.dp)
-            .align(Alignment.BottomCenter)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(80.dp)
+                .align(Alignment.BottomCenter),
+        ) {
             ProcessBar(viewModel)
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {}
@@ -434,7 +440,7 @@ fun BottomControls(
                             { viewModel.togglePause() },
                             modifier = Modifier.focusRequester(viewModel.controlFocus.collectAsState().value),
                         )
-                        IconBtn(Icons.Filled.FastForward, { viewModel.seekForward() },)
+                        IconBtn(Icons.Filled.FastForward, { viewModel.seekForward() })
                         IconBtn(
                             Icons.Filled.SkipNext,
                             { viewModel.playNextEpisode() },
@@ -502,7 +508,7 @@ fun EpisodePickerDialog(
                     color = Color.White,
                     modifier = Modifier.weight(1f),
                 )
-                DefaultBtn(onDismiss, label="关闭")
+                DefaultBtn(onDismiss, label = "关闭")
             }
             Column(
                 modifier =
@@ -515,7 +521,7 @@ fun EpisodePickerDialog(
                     DefaultBtn(
                         { onSelect(episode.id) },
                         label = episode.label,
-                        bgColor = if(episode.current) MaterialTheme.colorScheme.primary else null,
+                        bgColor = if (episode.current) MaterialTheme.colorScheme.primary else null,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
@@ -589,12 +595,6 @@ fun SettingsMenu(
     onSeekStep: (Int) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
     onVolumeDelta: (Float) -> Unit,
-    onToggleAutoSubtitle: () -> Unit,
-    onToggleAutoNext: () -> Unit,
-    onToggleRememberSpeed: () -> Unit,
-    onLongPressSpeed: (Float) -> Unit,
-    onToggleShowCurrentTime: () -> Unit,
-    onToggleShowProgressInfo: () -> Unit,
     viewModel: PlayerViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -632,7 +632,7 @@ fun SettingsMenu(
             Modifier
                 .fillMaxHeight()
                 .width(460.dp)
-                .background(Color.Black.copy(alpha = 0.5f)),
+                .background(Color.Black.copy(alpha = 0.8f)),
         ) {
             Box(
                 Modifier
@@ -685,8 +685,10 @@ fun SettingsMenu(
                         SectionTitle("双击快进 / 快退步长")
                         ChoiceGrid(
                             viewModel.seekSteps.map { "${it}s" to { onSeekStep(it) } },
-                            selectedIndex = viewModel.seekSteps.indexOf(
-                                viewModel.seekStep.collectAsState().value),
+                            selectedIndex =
+                                viewModel.seekSteps.indexOf(
+                                    viewModel.seekStep.collectAsState().value,
+                                ),
                             column = 6,
                         ) { value -> viewModel.setSeekStep(viewModel.seekSteps[value]) }
                     }
@@ -703,14 +705,20 @@ fun SettingsMenu(
                         SectionTitle("音量")
                         StepperRow("音量 ${(volume * 100).roundToInt()}%", onVolumeDelta)
                         SectionTitle("显示")
-                        SwitchRow(
-                            "系统时间",
+                        SettingSwitchRow(
+                            "",
                             viewModel.showCurrentTime.collectAsState().value,
-                        ) { viewModel.toggleShowCurrentTime() }
-                        SwitchRow(
-                            "视频进度",
+                            { viewModel.toggleShowCurrentTime() },
+                            subtitle = "系统时间",
+                            padding = 4.dp,
+                        )
+                        SettingSwitchRow(
+                            "",
                             viewModel.showProgressInfo.collectAsState().value,
-                        ) { viewModel.toggleShowProgressInfo() }
+                            { viewModel.toggleShowProgressInfo() },
+                            subtitle = "视频进度",
+                            padding = 4.dp,
+                        )
                     }
                     2 -> {
                         SectionTitle("字幕")
@@ -723,7 +731,7 @@ fun SettingsMenu(
                         SwitchRow(
                             "自动加载同名字幕",
                             viewModel.autoSubtitle.collectAsState().value,
-                            onCheckedChange = { v -> setOf(viewModel.setAutoSubtitle(v)) }
+                            onCheckedChange = { v -> setOf(viewModel.setAutoSubtitle(v)) },
                         )
                     }
                     3 -> {
@@ -760,7 +768,7 @@ private fun ChoiceGrid(
     var selected by remember { mutableIntStateOf(selectedIndex) }
     items.chunked(column).forEach { row ->
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             row.forEach { item ->
@@ -770,8 +778,10 @@ private fun ChoiceGrid(
                         selected = items.indexOf(item)
                         onChanged(selected)
                     },
-//                    label = item.first,
-// //                    active = items.indexOf(item) == selectedIndex,
+                    colors =
+                        FilterChipDefaults.colors(
+                            selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                        ),
                     modifier =
                         Modifier.tvTouchClick {
                             selected = items.indexOf(item)
@@ -852,14 +862,14 @@ private fun StepperRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        DefaultBtn({ onDelta(-0.05f) }, label = "−", )
+        IconBtn(Icons.Default.Remove, { onDelta(-0.05f) })
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White,
             modifier = Modifier.weight(1f),
         )
-        DefaultBtn({ onDelta(0.05f) }, label = "+" )
+        IconBtn(Icons.Filled.Add, { onDelta(0.05f) })
     }
 }
 
@@ -874,13 +884,7 @@ private fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(12.dp))
+        BodyText(label, modifier = Modifier.weight(1f))
         Switch(checked, onCheckedChange)
     }
 }
@@ -936,7 +940,7 @@ fun CenterToast(
                     BodyText(
                         "${formatTime(position)} / ${formatTime(duration)}",
                         color = Color.White.copy(alpha = 0.78f),
-                        size = TextSize.Large
+                        size = TextSize.Large,
                     )
                 }
                 Spacer(Modifier.weight(1f))

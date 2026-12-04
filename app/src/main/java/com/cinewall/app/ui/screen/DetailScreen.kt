@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -152,8 +151,9 @@ fun DetailScreen(
                                 ) {
                                     Text(label)
                                     Spacer(Modifier.width(4.dp))
-                                    if (tmdbCount > 0)
+                                    if (tmdbCount > 0) {
                                         StaticChip("$localCount/$tmdbCount", rounded = true)
+                                    }
                                 }
                             } else {
                                 OutlinedButton(
@@ -282,7 +282,7 @@ private fun DetailHero(
                         modifier = Modifier.focusRequester(viewModel.rootFocus.collectAsState().value),
                         label = "播放",
                         icon = Icons.Filled.PlayArrow,
-                        bgColor = MaterialTheme.colorScheme.primary
+                        bgColor = MaterialTheme.colorScheme.primary,
                     )
                     DefaultBtn(onScrape, label = "重新刮削")
                 }
@@ -314,7 +314,7 @@ private fun EpisodeRow(
             Spacer(Modifier.width(16.dp))
             TitleText(
                 episode.episodeTitle.ifBlank { episode.displayTitle },
-                size = TextSize.Small
+                size = TextSize.Small,
             )
         }
     }

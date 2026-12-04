@@ -12,14 +12,14 @@ object AppModule {
     private var _repository: MediaRepository? = null
 
     @Volatile
-    private var _appScope: AppScopeHolder? = null
+    private var appScope: AppScopeHolder? = null
     val isInitialized: Boolean get() = _repository != null
 
     val repository: MediaRepository
         get() = _repository ?: error("AppModule not initialized. Call AppModule.init(context) in Application.onCreate or MainActivity.")
 
     val scope: CoroutineScope
-        get() = _appScope?.scope ?: error("AppModule not initialized.")
+        get() = appScope?.scope ?: error("AppModule not initialized.")
 }
 
 class AppScopeHolder(context: Context) {

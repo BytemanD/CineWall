@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-//import com.cinewall.app.ui.theme.CineWallTypography
+// import com.cinewall.app.ui.theme.CineWallTypography
 
 /** CineWall 投影光圈标志 */
 @Composable

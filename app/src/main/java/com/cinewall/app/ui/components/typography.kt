@@ -127,7 +127,7 @@ fun LabelText(
             TextSize.Small -> MaterialTheme.typography.labelSmall
         },
         modifier = modifier,
-        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         maxLines = maxLines,
     )
 }

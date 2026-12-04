@@ -139,13 +139,16 @@ dependencies {
 
     // Test
     debugImplementation("androidx.compose.ui:ui-tooling")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.7.3")
 
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.7.3")
 }
-
+ktlint {
+    // 发现代码风格问题时，只警告，不中断构建
+    ignoreFailures.set(true)
+}
 // tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
 //    compilerOptions {
 //        freeCompilerArgs.add("-Xopt-in=kotlin.RequiresOptIn")

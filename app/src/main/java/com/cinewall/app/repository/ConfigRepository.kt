@@ -13,8 +13,10 @@ class ConfigRepository(context: Context) {
     // 播放配置（Application 生命周期）
 
     /** 自动加载与视频同名的 .srt/.ass/.vtt 等字幕 */
-    val autoSubtitle = context.settingsDataStore.boolPrefsOption(
-            "autoSubtitle", ConfigLoader.CONF.library.autoSubtitle,
+    val autoSubtitle =
+        context.settingsDataStore.boolPrefsOption(
+            "autoSubtitle",
+            ConfigLoader.CONF.library.autoSubtitle,
         )
     val autoScanAfterStarted =
         context.settingsDataStore.boolPrefsOption(
@@ -39,9 +41,11 @@ class ConfigRepository(context: Context) {
             "autoScrollDelay",
             ConfigLoader.CONF.ui.defaultPosterScrollDelay,
         )
-    val textSize = context.settingsDataStore.stringPrefsOption(
-        "textSize", ConfigLoader.CONF.ui.defaultTextSize
-    )
+    val textSize =
+        context.settingsDataStore.stringPrefsOption(
+            "textSize",
+            ConfigLoader.CONF.ui.defaultTextSize,
+        )
 
     // 刮削配置
     val tmdbLanguage = context.settingsDataStore.stringPrefsOption("tmdb_language", "zh-CN")
@@ -65,19 +69,26 @@ class ConfigRepository(context: Context) {
     val playbackLongPressSpeed = context.settingsDataStore.floatPrefsOption("playback_longPressSpeed", 2.0f)
     val playbackSeekStepSeconds = context.settingsDataStore.intPrefsOption("playback_seekStepSeconds", 10)
     val playbackScaleMode = context.settingsDataStore.stringPrefsOption("playback_scaleMode", "FIT")
-    val playbackShowCurrentTime = context.settingsDataStore.boolPrefsOption(
-        "playback_showCurrentTime", ConfigLoader.CONF.player.playbackShowCurrentTime,
-    )
-    val playbackShowProgressInfo = context.settingsDataStore.boolPrefsOption(
-        "playback_showProgressInfo", ConfigLoader.CONF.player.playbackShowProgressInfo,
-    )
+    val playbackShowCurrentTime =
+        context.settingsDataStore.boolPrefsOption(
+            "playback_showCurrentTime",
+            ConfigLoader.CONF.player.playbackShowCurrentTime,
+        )
+    val playbackShowProgressInfo =
+        context.settingsDataStore.boolPrefsOption(
+            "playback_showProgressInfo",
+            ConfigLoader.CONF.player.playbackShowProgressInfo,
+        )
 
-    val completeOnboarding = context.settingsDataStore.boolPrefsOption(
-        "completeOnboarding", false,
-    )
+    val completeOnboarding =
+        context.settingsDataStore.boolPrefsOption(
+            "completeOnboarding",
+            false,
+        )
 
-    val seekStep = context.settingsDataStore.intPrefsOption(
-        "seekStep", ConfigLoader.CONF.player.defaultSeekStep
-    )
-
+    val seekStep =
+        context.settingsDataStore.intPrefsOption(
+            "seekStep",
+            ConfigLoader.CONF.player.defaultSeekStep,
+        )
 }

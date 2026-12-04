@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,7 +26,6 @@ import com.cinewall.app.model.GlobalSnackBar
 import com.cinewall.app.repository.ConfigRepository
 import com.cinewall.app.repository.MediaRepository
 import com.cinewall.app.ui.player.PlayerScreen
-import com.cinewall.app.ui.screen.WelcomeScreen
 import com.cinewall.app.ui.screen.DetailScreen
 import com.cinewall.app.ui.screen.HomeScreen
 import com.cinewall.app.ui.screen.LibraryScreen

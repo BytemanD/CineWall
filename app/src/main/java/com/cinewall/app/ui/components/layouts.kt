@@ -36,7 +36,7 @@ fun SpacedRow(
 fun OutlinedBox(
     borderRadius: Dp = 8.dp,
     padding: Dp = 4.dp,
-    color: Color?  = null,
+    color: Color? = null,
     borderWidth: Dp = 1.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -45,6 +45,6 @@ fun OutlinedBox(
     Box(
         Modifier.background(color.copy(alpha = 0.5f), shape)
             .border(borderWidth, color, shape).padding(padding),
-        content = content
+        content = content,
     )
 }

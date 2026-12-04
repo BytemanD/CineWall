@@ -77,21 +77,25 @@ fun Modifier.bindKeyEvents(
         },
     )
 
-
 fun Modifier.setBackGround(
     bgColor: Color = Color.Unspecified,
-    brush: Brush ? = null,
+    brush: Brush? = null,
     borderRadius: Dp = 8.dp,
     borderWidth: Dp = 0.dp,
     borderColor: Color? = null,
-    padding: Dp = 4.dp
+    padding: Dp = 4.dp,
 ): Modifier {
     val shape = RoundedCornerShape(borderRadius)
-    var modifier = this.then(
-        if (brush != null) this.background(brush = brush, shape = shape)
-        else this.background(color = bgColor, shape = shape)
-    )
-    if (borderWidth > 0.dp)
+    var modifier =
+        this.then(
+            if (brush != null) {
+                this.background(brush = brush, shape = shape)
+            } else {
+                this.background(color = bgColor, shape = shape)
+            },
+        )
+    if (borderWidth > 0.dp) {
         modifier = modifier.border(borderWidth, borderColor ?: Color.Gray, shape)
+    }
     return modifier.padding(padding)
 }

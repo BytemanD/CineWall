@@ -8,9 +8,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class WelcomeViewModel(val rep: ConfigRepository) : ViewModel() {
-    val completeOnboarding = rep.completeOnboarding.get().stateIn(
-        viewModelScope, SharingStarted.Eagerly, false
-    )
+    val completeOnboarding = rep.completeOnboarding.get().stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setComplete() {
         viewModelScope.launch { rep.completeOnboarding.set(true) }
