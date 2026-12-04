@@ -1,6 +1,8 @@
-# CineWall
+# Kino
 
 安卓电视优先本地视频播放器（TV-first Android Video Player）。
+
+![预览](docs/preview1.png)
 
 - **Kotlin + Compose for TV** 界面，遥控器/手柄导航优先
 - **多本地目录扫描**：支持选择多个本地磁盘/U盘文件夹作为媒体库
