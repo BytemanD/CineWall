@@ -99,8 +99,12 @@ fun TvTopNavigationBar(navController: NavController) {
                 }
                 FilterChip(
                     selected = currentRoute == item.route,
-                    onClick = { navController.navigate(item.route) },
-                    modifier = Modifier.tvTouchClick { navController.navigate(item.route) },
+                    onClick = {
+                        if (currentRoute != item.route) { navController.navigate(item.route) }
+                    },
+                    modifier = Modifier.tvTouchClick {
+                        if (currentRoute != item.route) { navController.navigate(item.route) }
+                    },
                     colors =
                         FilterChipDefaults.colors(
 //                        containerColor = primary.copy(alpha = 0.7f),
