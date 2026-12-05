@@ -22,8 +22,6 @@ data class PageColor(
     val progressColor: Color,
 )
 
-val color1 = PageColor(Color(0xFF111E30), Color(0xFF9aa4b0), Color(0xFFC36f8B))
-
 @Preview(showBackground = true)
 @Composable
 fun LoadingPage() {

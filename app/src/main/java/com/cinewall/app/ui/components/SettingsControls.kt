@@ -186,11 +186,7 @@ fun SettingButtonRow(
             TitleText(title)
             if (subtitle != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                LabelText(subtitle)
             }
         }
         Spacer(Modifier.weight(1f))

@@ -1,9 +1,11 @@
 package com.cinewall.app.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,6 +16,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,11 +35,14 @@ fun CineWallMark(
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
     color: Color? = null,
+    bgColor: Color? = null
 ) {
     Image(
         painter = painterResource(R.drawable.kino_mark),
         contentDescription = null,
-        modifier = modifier.height(size),
+        modifier = modifier.size(size).setBackGround(
+            bgColor = bgColor ?: MaterialTheme.colorScheme.background,
+        ),
         colorFilter = color?.let { ColorFilter.tint(it, BlendMode.SrcIn) },
     )
 }
@@ -47,10 +53,11 @@ fun CineWallLogo(
     fontSize: Int = 21,
     markSize: Dp = 38.dp,
     markColor: Color? = null,
+    markBgColor: Color? = null,
     textColor: Color? = null,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        CineWallMark(size = markSize, color = markColor)
+        CineWallMark(size = markSize, color = markColor, bgColor = markBgColor)
         Spacer(Modifier.width((markSize.value * 0.3f).dp))
         Text(
             text = "Kino",

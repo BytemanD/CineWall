@@ -85,7 +85,12 @@ fun TvTopNavigationBar(navController: NavController) {
             modifier = Modifier.padding(top = 40.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CineWallLogo()
+            CineWallLogo(
+                markSize = 46.dp,
+                markColor = MaterialTheme.colorScheme.secondary,
+                markBgColor = MaterialTheme.colorScheme.primary,
+                textColor = MaterialTheme.colorScheme.secondary
+            )
             Spacer(Modifier.width(24.dp))
             menuItems.forEach { item ->
                 val isSelected = currentRoute == item.route
