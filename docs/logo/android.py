@@ -249,6 +249,16 @@ def main():
           + [ln for (d, (h, t)) in zip(ds_ban, [(h, t) for _, h, t in ban]) for ln in grad_path(d, h, t)]
           + ["</vector>"])
 
+    # --- in-app mark (Logo.kt): bbox-cropped viewport, so the drawable is exactly the mark
+    mx0, mx1, my0, my1 = bbox(base)
+    ink = xform(base, 1.0, cx=50 - mx0, cy=50 - my0)      # translate only, s=1
+    ink_w, ink_h = round(mx1 - mx0, 2), round(my1 - my0, 2)
+    ink_lines = []
+    for poly, h, t in ink:
+        ink_lines += grad_path(dpath(poly), h, t)
+    write(os.path.join(RES, "drawable", "kino_mark.xml"),
+          vector_head(ink_w, ink_h, ink_w, ink_h) + ink_lines + ["</vector>"])
+
     # --- PNGs
     print("rendering PNGs ...")
     mk = svg_markup(leg)
